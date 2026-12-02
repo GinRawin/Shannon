@@ -1,0 +1,14 @@
+# Synthetic CodeQL sink model covering the acceptance cases T02-T06.
+extensions:
+  - addsTo:
+      pack: codeql/java-all
+      extensible: sinkModel
+    data:
+      - ["com.example.repo", "QueryRunner", false, "run", "(String,String)", "", "Argument[1]", "sql-injection", "manual"]
+      - ["com.example.repo", "Cipher", true, "doFinal", "()", "", "Argument[this]", "command-injection", "manual"]
+      - ["com.example.repo", "BaseMapper", true, "select", "(String)", "", "Argument[0]", "sql-injection", "manual"]
+      - ["com.example.repo", "Ext", true, "m", "(String)", "ext=1", "Argument[0]", "sql-injection", "manual"]
+      - ["com.example.repo", "Composite", true, "m", "(String)", "", "ReturnValue.Element[0]", "sql-injection", "manual"]
+      - ["com.example.repo", "Unknown", true, "m", "(String)", "", "Argument[0]", "not-a-real-kind", "manual"]
+      - ["com.example.repo", "Over", true, "call", "(String)", "", "Argument[0]", "sql-injection", "manual"]
+      - ["com.example.repo", "Over", true, "call", "(int)", "", "Argument[0]", "sql-injection", "manual"]

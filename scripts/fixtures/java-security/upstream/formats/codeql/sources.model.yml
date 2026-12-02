@@ -1,0 +1,9 @@
+# Synthetic CodeQL model in the official schema (MIT). Not copied from upstream; used to exercise
+# the importer. Adds a `remote` source that must classify as injection/xss/ssrf with filter `never`.
+extensions:
+  - addsTo:
+      pack: codeql/java-all
+      extensible: sourceModel
+    data:
+      - ["com.example.remote", "Feed", true, "read", "()", "", "ReturnValue", "remote", "manual"]
+      - ["com.example.remote", "Local", true, "here", "()", "", "ReturnValue", "local", "manual"]

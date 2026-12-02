@@ -1,0 +1,4 @@
+sinks:
+  - kind: call
+    method: "<com.example.cmd: void run(java.lang.String)>"
+    index: 0

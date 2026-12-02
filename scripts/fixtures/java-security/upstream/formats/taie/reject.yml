@@ -1,0 +1,10 @@
+sinks:
+  - kind: call
+    method: "<com.example.cmd: void run(java.lang.String)>"
+  - kind: call
+    method: "<com.example.cmd: void run(java.lang.String)>"
+    index: 5
+sources:
+  - kind: param
+    method: "<com.example.src: java.lang.String read(java.lang.String)>"
+    index: 0

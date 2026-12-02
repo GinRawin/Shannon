@@ -1,0 +1,2 @@
+com/example/Repo.run(Ljava/lang/String;)V:zz
+com/example/Repo.run(Ljava/lang/String;)V:9

@@ -1,0 +1,4 @@
+sources:
+  - kind: call
+    method: "<com.example.src: java.lang.String read(java.lang.String)>"
+    index: 0
