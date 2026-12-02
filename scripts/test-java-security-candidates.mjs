@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import {
   findSecurityCandidates,
   getSecurityIndex,
+  loadRuleSet,
   loadSecurityCandidatesConfig,
   resetSecurityIndexCache,
 } from '../apps/worker/dist/services/java-security/index.js';
@@ -24,6 +25,8 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const fixture = path.join(repoRoot, 'scripts', 'fixtures', 'java-security', 'repo');
 const nonJavaFixture = path.join(repoRoot, 'scripts', 'fixtures', 'java-security', 'non-java');
 const malformedFixture = path.join(repoRoot, 'scripts', 'fixtures', 'java-security', 'malformed');
+const upstreamFixture = path.join(repoRoot, 'scripts', 'fixtures', 'java-security', 'upstream');
+const shadow = 'src/main/java/app/ShadowUser.java';
 
 const dir = await mkdtemp(path.join(tmpdir(), 'shannon-jsec-'));
 await cp(fixture, dir, { recursive: true });
@@ -41,6 +44,13 @@ async function lineOf(relative, needle) {
 
 function at(candidates, relative, line) {
   return candidates.find((candidate) => candidate.file.endsWith(relative) && candidate.line === line);
+}
+
+async function lineOfIn(baseDir, relative, needle) {
+  const text = await readFile(path.join(baseDir, relative), 'utf8');
+  const index = text.split('\n').findIndex((line) => line.includes(needle));
+  assert.ok(index >= 0, `fixture ${relative} must contain ${needle}`);
+  return index + 1;
 }
 
 const dao = 'src/main/java/app/UserDao.java';
@@ -304,6 +314,159 @@ const ok = (condition, message) => {
   ok(
     (fallback.content[0].text.match(/^- /gm) ?? []).length === direct.returned,
     'the inline fallback still lists every candidate that fits the inline cap',
+  );
+}
+
+
+// --- T19: original constant filtering behaviour does not regress -------------------------------
+{
+  const injection = await query({ vulnerability_type: 'injection', limit: 100 });
+  ok(at(injection.candidates, dao, lines.sqlLiteral) === undefined, 'T19 constant SQL is still filtered');
+  ok(at(injection.candidates, dao, lines.sqlConcat) !== undefined, 'T19 dynamic SQL is retained');
+  ok(at(injection.candidates, dao, lines.sqlFormatArg) !== undefined, 'T19 format-derived SQL is retained');
+  ok(injection.stats.filtered_constant >= 1, 'T19 the constant count is non-zero');
+}
+
+// --- T20: constant sources / authz roles / complex SSRF are never dropped ----------------------
+{
+  const injection = await query({ vulnerability_type: 'injection', limit: 100 });
+  const fixedKeySource = at(injection.candidates, handler, lines.httpParamId);
+  ok(fixedKeySource !== undefined && fixedKeySource.role === 'source', 'T20 a source with a fixed key is kept');
+  ok(fixedKeySource.constant_state === 'not_applicable', 'T20 a source is never constant-filtered');
+  const authz = await query({ vulnerability_type: 'authz', limit: 100 });
+  const fixedRole = at(authz.candidates, handler, lines.isUserInRole);
+  ok(fixedRole !== undefined && fixedRole.role === 'security_boundary', 'T20 a fixed-role authz boundary is kept');
+  const ssrfResult = await query({ vulnerability_type: 'ssrf', limit: 100 });
+  ok(at(ssrfResult.candidates, ssrf, lines.restTemplate) !== undefined, 'T20 a complex SSRF sink is kept');
+}
+
+// --- T21: real upstream rules resolve without a function_name hint -----------------------------
+{
+  const upstreamDir = await mkdtemp(path.join(tmpdir(), 'shannon-jsec-upstream-'));
+  await cp(upstreamFixture, upstreamDir, { recursive: true });
+  const codeqlFile = 'src/main/java/app/CodeqlApis.java';
+  const taieFile = 'src/main/java/app/TaieApis.java';
+  const injection = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 100 }, { sourceDir: upstreamDir, config });
+  const sinkLines = [
+    await lineOfIn(upstreamDir, codeqlFile, 'loader.getResourceAsStream(name)'),
+    await lineOfIn(upstreamDir, codeqlFile, 'module.getResourceAsStream(name)'),
+    await lineOfIn(upstreamDir, codeqlFile, 'FileUtils.touch(target)'),
+  ];
+  for (const line of sinkLines) {
+    const candidate = at(injection.candidates, codeqlFile, line);
+    ok(candidate !== undefined, `T21 CodeQL upstream rule resolves ${codeqlFile}:${line}`);
+    ok(candidate.category === 'path', 'T21 the CodeQL sink is classified as path');
+  }
+  const sourceLines = [
+    await lineOfIn(upstreamDir, taieFile, 'cookie.getComment()'),
+    await lineOfIn(upstreamDir, taieFile, 'packet.getSocketAddress()'),
+    await lineOfIn(upstreamDir, taieFile, 'wrapper.getParameterValues("a")'),
+  ];
+  for (const line of sourceLines) {
+    const candidate = at(injection.candidates, taieFile, line);
+    ok(candidate !== undefined && candidate.role === 'source', `T21 Tai-e upstream rule resolves ${taieFile}:${line}`);
+    ok(candidate.category === 'remote_input', 'T21 the Tai-e source is classified as remote_input');
+  }
+  const xss = await findSecurityCandidates({ vulnerability_type: 'xss', limit: 100 }, { sourceDir: upstreamDir, config });
+  ok(at(xss.candidates, taieFile, sourceLines[0]) !== undefined, 'T21 a remote source also surfaces under xss');
+}
+
+// --- T04: a match_subtypes rule degrades to a weak name-only match -----------------------------
+{
+  const loaderLine = await lineOf(shadow, 'loader.getResourceAsStream(name)');
+  const injection = await query({ vulnerability_type: 'injection', limit: 100 });
+  const weak = at(injection.candidates, shadow, loaderLine);
+  ok(weak !== undefined, 'T04 a match_subtypes rule keeps a same-simple-name call');
+  ok(weak.confidence === 'name_only', 'T04 the retained match is a weak name-only match');
+  ok(weak.resolved_api === undefined && weak.rule_ids.length > 0, 'T04 it is never promoted to a proven API');
+}
+
+// --- T18: a same-named custom type is not promoted to a known API ------------------------------
+{
+  const statementLine = await lineOf(shadow, 'stmt.executeQuery(input)');
+  const byName = await query({ vulnerability_type: 'injection', limit: 100, function_name: 'executeQuery' });
+  const shadowed = at(byName.candidates, shadow, statementLine);
+  ok(shadowed !== undefined, 'T18 the same-named custom call is reported for a function_name query');
+  ok(shadowed.role === 'unclassified' && shadowed.rule_ids.length === 0, 'T18 it matches no rule');
+  ok(shadowed.resolved_api === undefined, 'T18 it is not claimed as java.sql.Statement.executeQuery');
+}
+
+// --- T22: all five categories paginate with no duplicate or loss, twice ------------------------
+{
+  for (const type of ['injection', 'xss', 'ssrf', 'auth', 'authz']) {
+    const full = await query({ vulnerability_type: type, limit: 100 });
+    const walk = async () => {
+      const ids = [];
+      let cursor;
+      let guard = 0;
+      for (;;) {
+        const page = await query({ vulnerability_type: type, limit: 2, ...(cursor ? { cursor } : {}) });
+        assert.equal(page.status, 'complete', `${type} page status`);
+        assert.equal(page.returned, page.candidates.length, `${type} page has no silent truncation`);
+        for (const candidate of page.candidates) ids.push(candidate.id);
+        if (!page.has_more) return ids;
+        cursor = page.next_cursor;
+        guard += 1;
+        assert.ok(guard < 100, `${type} pagination terminates`);
+      }
+    };
+    const first = await walk();
+    const second = await walk();
+    ok(first.length === full.candidates.length, `T22 ${type} pagination visits every candidate`);
+    ok(new Set(first).size === first.length, `T22 ${type} pagination never repeats`);
+    ok(JSON.stringify(first) === JSON.stringify(full.candidates.map((c) => c.id)), `T22 ${type} paged order matches`);
+    ok(JSON.stringify(first) === JSON.stringify(second), `T22 ${type} repeated paging is stable`);
+  }
+}
+
+// --- T23: the cursor binds the rule hash and rejects a stale one -------------------------------
+{
+  const owner = loadRuleSet();
+  const first = await query({ vulnerability_type: 'injection', limit: 3 });
+  ok(first.rule_hash === owner.hash, 'T23 the result carries the live rule hash');
+  ok(first.rule_version === owner.version, 'T23 the result carries the live rule version');
+  ok(first.timings !== undefined && first.timings.scan_ms >= 0, 'T23 timings are reported');
+  assert.ok(first.next_cursor !== undefined, 'fixture must have more than one page');
+  const decoded = JSON.parse(Buffer.from(first.next_cursor, 'base64url').toString('utf8'));
+  ok(decoded.r === owner.hash, 'T23 the cursor encodes the live rule hash');
+  const staleRule = Buffer.from(JSON.stringify({ ...decoded, r: 'f'.repeat(64) }), 'utf8').toString('base64url');
+  const staleResult = await query({ vulnerability_type: 'injection', limit: 3, cursor: staleRule });
+  ok(staleResult.status === 'invalid_cursor', 'T23 a cursor from another rule hash is rejected');
+  const staleSnapshot = Buffer.from(JSON.stringify({ ...decoded, s: 'snapshot-that-never-existed' }), 'utf8').toString('base64url');
+  const staleSnapshotResult = await query({ vulnerability_type: 'injection', limit: 3, cursor: staleSnapshot });
+  ok(staleSnapshotResult.status === 'invalid_cursor', 'T23 a cursor from another snapshot is rejected');
+}
+
+// --- T26: the disable switch keeps the original workflow ----------------------------------------
+{
+  const disabled = await findSecurityCandidates(
+    { vulnerability_type: 'injection', limit: 10 },
+    { sourceDir: dir, config: { ...config, enabled: false } },
+  );
+  ok(disabled.status === 'unavailable', 'T26 a disabled tool stays unavailable');
+  ok(disabled.returned === 0 && disabled.candidates.length === 0, 'T26 a disabled tool returns nothing');
+  ok(disabled.stats.files_scanned === 0, 'T26 a disabled tool does not build an index');
+}
+
+// --- T28: concurrent calls over the expanded rule set ------------------------------------------
+{
+  resetSecurityIndexCache();
+  const widened = await mkdtemp(path.join(tmpdir(), 'shannon-jsec-wide-'));
+  await cp(fixture, widened, { recursive: true });
+  const types = ['injection', 'xss', 'ssrf', 'auth', 'authz'];
+  const results = await Promise.all(
+    Array.from({ length: 10 }, (_, index) =>
+      findSecurityCandidates({ vulnerability_type: types[index % types.length], limit: 100 }, { sourceDir: widened, config }),
+    ),
+  );
+  ok(results.every((result) => result.status === 'complete'), 'T28 concurrent mixed-category calls all succeed');
+  ok(results.every((result) => result.returned === result.candidates.length), 'T28 no silent truncation under concurrency');
+  ok(new Set(results.map((result) => result.snapshot_id)).size === 1, 'T28 concurrent calls share one snapshot');
+  const sequential = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 100 }, { sourceDir: widened, config });
+  const concurrentInjection = results.find((result) => result.vulnerability_type === 'injection');
+  ok(
+    JSON.stringify(concurrentInjection.candidates.map((c) => c.id)) === JSON.stringify(sequential.candidates.map((c) => c.id)),
+    'T28 concurrent results match the sequential result',
   );
 }
 
