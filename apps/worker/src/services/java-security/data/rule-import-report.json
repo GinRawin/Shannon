@@ -1,0 +1,211 @@
+{
+  "generatedAt": "2026-12-02",
+  "lockSha": "5cbe84482e2ae4d29ba23c28ec85622b4bb2b193c2011e912f04657ba620e353",
+  "ruleVersion": "jsec-5b46b3a7b0465dc3",
+  "productionSha256": "8e374acd01877159e695af9b1c064e492ff2dc514fdf3adbadd316beeaabbbc9",
+  "production": {
+    "totalRules": 2146,
+    "baselineRules": 179,
+    "externalOriginRules": 1968,
+    "netNewRules": 1967,
+    "apiCount": 1293,
+    "byVulnerabilityType": {
+      "injection": 1538,
+      "xss": 554,
+      "ssrf": 892,
+      "auth": 16,
+      "authz": 39
+    },
+    "byRole": {
+      "source": 467,
+      "sink": 1638,
+      "transform": 2,
+      "security_boundary": 39
+    }
+  },
+  "sourceOverlap": {
+    "codeql": {
+      "apis": 1468,
+      "curatedOverlapApis": 30,
+      "netNewApis": 1438
+    },
+    "taie": {
+      "apis": 372,
+      "curatedOverlapApis": 0,
+      "netNewApis": 372
+    }
+  },
+  "rejectedReasons": {
+    "codeql": {
+      "unsupported_category": 914,
+      "unsupported_access_path": 694,
+      "out_of_scope_source_kind": 54,
+      "non_empty_ext": 11
+    },
+    "taie": {
+      "out_of_scope_platform": 103,
+      "unsupported_category": 422,
+      "argument_index_out_of_range": 1,
+      "no_sources_or_sinks": 2,
+      "unsupported_source_kind": 30
+    },
+    "fsb": {
+      "out_of_scope_bug_pattern": 355,
+      "invalid_slot": 1
+    }
+  },
+  "bySource": {
+    "codeql": {
+      "files": 624,
+      "rawRows": 3223,
+      "statuses": {
+        "unsupported": 1619,
+        "out_of_scope": 54,
+        "accepted_new": 1543,
+        "accepted_merged": 7
+      },
+      "importedRules": 1543,
+      "apiCount": 1026
+    },
+    "taie": {
+      "files": 57,
+      "rawRows": 988,
+      "statuses": {
+        "out_of_scope": 103,
+        "accepted_new": 425,
+        "unsupported": 453,
+        "malformed": 2,
+        "accepted_merged": 5
+      },
+      "importedRules": 425,
+      "apiCount": 222
+    },
+    "fsb": {
+      "files": 45,
+      "rawRows": 835,
+      "statuses": {
+        "out_of_scope": 355,
+        "accepted_new": 336,
+        "accepted_merged": 143,
+        "unsupported": 1
+      },
+      "importedRules": 336,
+      "apiCount": 184
+    }
+  },
+  "totals": {
+    "rawInputs": 5046,
+    "statuses": {
+      "unsupported": 2073,
+      "out_of_scope": 512,
+      "accepted_new": 2304,
+      "accepted_merged": 155,
+      "malformed": 2
+    }
+  },
+  "predicates": {
+    "codeql": {
+      "summaryModel": 392,
+      "barrierModel": 8,
+      "barrierGuardModel": 3,
+      "neutralModel": 168,
+      "experimentalSummaryModel": 5,
+      "experimentalSinkModel": 6,
+      "experimentalSourceModel": 3
+    },
+    "taie": {},
+    "fsb": {}
+  },
+  "unsupportedExamples": [
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[0] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[1] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[2] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[3] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[4] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[5] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[6] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[7] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[8] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[9] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[10] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[11] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[12] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[13] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[14] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[15] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[16] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[17] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[18] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[19] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[20] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[21] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[22] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[23] unsupported_category",
+    "java/ql/lib/ext/android.app.model.json:extensions[0].data[24] unsupported_category"
+  ],
+  "licenseMismatches": [
+    {
+      "id": "taie",
+      "expected": "Apache-2.0",
+      "actual": "LGPL-3.0-only"
+    }
+  ],
+  "approvedLicenseMismatch": [
+    "taie"
+  ],
+  "upstreams": [
+    {
+      "id": "codeql",
+      "commit": "089a29c62d9183de8634b2c243515c63f9f7002b",
+      "license": "MIT",
+      "expectedLicense": "MIT",
+      "licenseStatus": "verified",
+      "distribution": "default",
+      "fileCount": 624,
+      "licenses": [
+        {
+          "path": "LICENSE",
+          "sha256": "66056d06b874e3eb6a22f5fff297e1676a23dc43e8c8b81279c1ef33a6a270df",
+          "detected": "MIT"
+        }
+      ]
+    },
+    {
+      "id": "taie",
+      "commit": "407994d1efae8d31d844791057bb071b43693438",
+      "license": "LGPL-3.0-only",
+      "expectedLicense": "Apache-2.0",
+      "licenseStatus": "mismatch",
+      "distribution": "default",
+      "fileCount": 57,
+      "licenses": [
+        {
+          "path": "COPYING",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+          "detected": "GPL-3.0-only"
+        },
+        {
+          "path": "COPYING.LESSER",
+          "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118",
+          "detected": "LGPL-3.0-only"
+        }
+      ]
+    },
+    {
+      "id": "fsb",
+      "commit": "aa1293a6339a04ddf954670fc550847d1bcd83be",
+      "license": "LGPL-3.0-only",
+      "expectedLicense": "LGPL-3.0-only",
+      "licenseStatus": "verified",
+      "distribution": "local",
+      "fileCount": 212,
+      "licenses": [
+        {
+          "path": "LICENSE",
+          "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+          "detected": "LGPL-3.0-only"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,3651 @@
+{
+  "schemaVersion": 1,
+  "fetchedAt": "2026-12-02T01:48:37.116Z",
+  "generatedAt": "2026-12-02",
+  "upstreams": [
+    {
+      "id": "codeql",
+      "repository": "https://github.com/github/codeql",
+      "branch": "main",
+      "commit": "089a29c62d9183de8634b2c243515c63f9f7002b",
+      "license": "MIT",
+      "expectedLicense": "MIT",
+      "licenseStatus": "verified",
+      "distribution": "default",
+      "roots": [
+        "java/ql/lib/ext"
+      ],
+      "files": [
+        {
+          "path": "java/ql/lib/ext/android.app.model.json",
+          "sha256": "61cdc9692363d7a25238148bc54ff340c4fa9e6bc1f42e0d028a8895c064e07e"
+        },
+        {
+          "path": "java/ql/lib/ext/android.content.model.json",
+          "sha256": "e1814389e2358aee353657eec8e5ec2127db7a5c7f3f11a4e6cde47230179937"
+        },
+        {
+          "path": "java/ql/lib/ext/android.database.model.json",
+          "sha256": "6cd885b111e24a39446fd1f28aae6a8e626ffd19c8aa22ca74db4172dc4339af"
+        },
+        {
+          "path": "java/ql/lib/ext/android.database.sqlite.model.json",
+          "sha256": "2dda57a3729e8a113082ae9b976359aca9f4829543b80c4c3e498abe11a05e68"
+        },
+        {
+          "path": "java/ql/lib/ext/android.net.model.json",
+          "sha256": "4745a12567da11fe864d287ea955336605ce47e7df09885cf269a621e924a0c5"
+        },
+        {
+          "path": "java/ql/lib/ext/android.os.model.json",
+          "sha256": "49285b3a3d151b2561006094772acdb9a6f650bad57858fd9d352ff63e6d4162"
+        },
+        {
+          "path": "java/ql/lib/ext/android.support.v4.app.model.json",
+          "sha256": "80b92dd00d1b50bc210270fb86923c402aae7f1b963aef6813aaa16a91745eff"
+        },
+        {
+          "path": "java/ql/lib/ext/android.util.model.json",
+          "sha256": "2d34c58c708ca6df9a5178dc78ac190dc2fe0995dfdb1ce1a7a59ec9e764f985"
+        },
+        {
+          "path": "java/ql/lib/ext/android.webkit.model.json",
+          "sha256": "fd61e09152d0bfa46ab0ebdc819476dde4ab846d93bb8046947ddcd661f2f318"
+        },
+        {
+          "path": "java/ql/lib/ext/android.widget.model.json",
+          "sha256": "59719698418153654883dc588d541574bc0c3669b14a4867ccd680d08f5a0d54"
+        },
+        {
+          "path": "java/ql/lib/ext/androidx.core.app.model.json",
+          "sha256": "9ac5208b4e58d34f448981671a1d7200230097deb8f4951ee6e5846651f98b78"
+        },
+        {
+          "path": "java/ql/lib/ext/androidx.fragment.app.model.json",
+          "sha256": "5077d9dd4f635aec62db9ae9e71690ad1715ccae88775a21de5adcacec4bcba1"
+        },
+        {
+          "path": "java/ql/lib/ext/androidx.slice.builders.model.json",
+          "sha256": "7c902517b5a1fdae25aa86ce920cb6699441dd83a08960de06557dddd2e3eaf2"
+        },
+        {
+          "path": "java/ql/lib/ext/androidx.slice.model.json",
+          "sha256": "3909832d67cfdcbf6ca57dabe58e66494b68c1af6c1e5bb85da93e56d4247f9a"
+        },
+        {
+          "path": "java/ql/lib/ext/ch.ethz.ssh2.model.json",
+          "sha256": "4be8b87aaf6fbd93f9de4a7b6563e3b1979b4836e6d2027cb10852bb54fe9f7b"
+        },
+        {
+          "path": "java/ql/lib/ext/cn.hutool.core.codec.model.json",
+          "sha256": "78a8b36aceb79cf49cefb8933c23c2c3a9ec23c0eab768c5959d2164030a55ae"
+        },
+        {
+          "path": "java/ql/lib/ext/com.alibaba.com.caucho.hessian.io.model.json",
+          "sha256": "2a96c4944a877a3bb25af084f5ffb5ae57e2a320c6a1c00213554becc25ba52b"
+        },
+        {
+          "path": "java/ql/lib/ext/com.alibaba.druid.sql.model.json",
+          "sha256": "604236c99ec5a75e2a96b2b42a7b4922fe937e9889916c6281eeb8787fb8abc8"
+        },
+        {
+          "path": "java/ql/lib/ext/com.alibaba.druid.sql.repository.model.json",
+          "sha256": "389a59a1c713e26203c4e13f399ff595f6f95e83fc4a473b0b589e56cd9acabf"
+        },
+        {
+          "path": "java/ql/lib/ext/com.alibaba.fastjson2.model.json",
+          "sha256": "775d3d691026dbfb16848e47e5812110b2f2289e39f32f9eb4951e48072c938f"
+        },
+        {
+          "path": "java/ql/lib/ext/com.amazonaws.auth.model.json",
+          "sha256": "71dcde0d06e7727317da4ceb3c3799c96f028bb7e148dc280120b3ac82bec8da"
+        },
+        {
+          "path": "java/ql/lib/ext/com.auth0.jwt.algorithms.model.json",
+          "sha256": "aca1618a1c1e22c135e4706bac0aba5f5b2b4c2af9744677010d325b5df52760"
+        },
+        {
+          "path": "java/ql/lib/ext/com.azure.identity.model.json",
+          "sha256": "ba6e859649734fc0875d0c139dd536e2b894787086ed2fd8ad533ed711e423d7"
+        },
+        {
+          "path": "java/ql/lib/ext/com.caucho.burlap.io.model.json",
+          "sha256": "26aaccad5df35dac475382a3dff1c1fdd80362bdd8268d4abd6932bc05e9b990"
+        },
+        {
+          "path": "java/ql/lib/ext/com.caucho.hessian.io.model.json",
+          "sha256": "ab8369795426df2b34d774636c4597bcf9975864897314c637c341399add7865"
+        },
+        {
+          "path": "java/ql/lib/ext/com.cedarsoftware.util.io.model.json",
+          "sha256": "056e366104a45bef73bb16a60afa202ce22cd52afd237bb59439dc0b2a33b67e"
+        },
+        {
+          "path": "java/ql/lib/ext/com.couchbase.client.core.env.model.json",
+          "sha256": "9612dc456e187b8548f35c2267a3a6c0afead419287c8845416608a811338b44"
+        },
+        {
+          "path": "java/ql/lib/ext/com.couchbase.client.java.model.json",
+          "sha256": "0b348cc15d55b05eca3ee9d7a3bd0e4c2359ceb7b0dda737a066337db6c9a06c"
+        },
+        {
+          "path": "java/ql/lib/ext/com.esotericsoftware.kryo.io.model.json",
+          "sha256": "055e763d1e72dfd9318e5f70b22214f09ae1def63335aca1b22e3493aa241126"
+        },
+        {
+          "path": "java/ql/lib/ext/com.esotericsoftware.kryo5.io.model.json",
+          "sha256": "f62f66c7b1de791b14bc702f01e1d2a370d27cce0cfe8789a2a0a03f1df790a1"
+        },
+        {
+          "path": "java/ql/lib/ext/com.esotericsoftware.yamlbeans.model.json",
+          "sha256": "b5289c79b3dcc6679387bc1e3764eb599d77ead05ee061a96c6dd7547926549e"
+        },
+        {
+          "path": "java/ql/lib/ext/com.fasterxml.jackson.core.model.json",
+          "sha256": "4f39327b73af0b6693319f5f8ce2adc0ac778a2fa9c4739d9bfdfa2d9d655d38"
+        },
+        {
+          "path": "java/ql/lib/ext/com.fasterxml.jackson.databind.model.json",
+          "sha256": "c2345a2dd914010451b28b0cfc052198a491f0fb44374886a43d17939d6e477f"
+        },
+        {
+          "path": "java/ql/lib/ext/com.google.common.base.model.json",
+          "sha256": "73a604d5fdac50f25aa37a46063ec5577aa8bcd15ab37a9f0453314df2266a6e"
+        },
+        {
+          "path": "java/ql/lib/ext/com.google.common.cache.model.json",
+          "sha256": "14b342b6c3e176e3e4f24feb074a686224ce5bfc9ac2919fe8652c5a99e25b5f"
+        },
+        {
+          "path": "java/ql/lib/ext/com.google.common.collect.model.json",
+          "sha256": "e90f4fb30843077db1f6620e4922773b83f57782515f7c56fd6098339af65ad3"
+        },
+        {
+          "path": "java/ql/lib/ext/com.google.common.flogger.model.json",
+          "sha256": "b0cf8bf7a1a9d218184ec09d959a665e59a60ba7885aee6072f15d92b63399b5"
+        },
+        {
+          "path": "java/ql/lib/ext/com.google.common.io.model.json",
+          "sha256": "4d03acaa65ccff67ec4ae8148b5b7e8cdadccd9981ddefef776d8993e31ea480"
+        },
+        {
+          "path": "java/ql/lib/ext/com.google.gson.model.json",
+          "sha256": "b9e35c2ac657daa30c9a71e3b624dc657933104caa9cd710d7df870c1db4eec2"
+        },
+        {
+          "path": "java/ql/lib/ext/com.hubspot.jinjava.model.json",
+          "sha256": "72d7f9e790ba18a5ede59a5b6e5d5cc44d8462a97866805611319d54979a38cc"
+        },
+        {
+          "path": "java/ql/lib/ext/com.jcraft.jsch.model.json",
+          "sha256": "2e5cbc72c1c044b2927b795085530025ca2a2b76ccb176f1b4416e6ba969380f"
+        },
+        {
+          "path": "java/ql/lib/ext/com.microsoft.sqlserver.jdbc.model.json",
+          "sha256": "35785d19a779280621a5204646802dceb5daaa35d98407571a375d8134aaca95"
+        },
+        {
+          "path": "java/ql/lib/ext/com.mitchellbosecke.pebble.model.json",
+          "sha256": "5ecf83efa7079e769be31e35391d6d497271e2eef28a7d163c367a861de1242c"
+        },
+        {
+          "path": "java/ql/lib/ext/com.mongodb.model.json",
+          "sha256": "821d76496aae5ec14553fdc536524ddeae5b14a307e9c5ff3f34d871e7b9926a"
+        },
+        {
+          "path": "java/ql/lib/ext/com.opensymphony.xwork2.ognl.model.json",
+          "sha256": "741f7744bfe39f0c6d0f953bf2c6d91a99906bdddd779b9a5da2f586e4707ca9"
+        },
+        {
+          "path": "java/ql/lib/ext/com.rabbitmq.client.impl.model.json",
+          "sha256": "30df3446384983169a804dd2c9444b7cd35692872641960b796d2b99bfb19dce"
+        },
+        {
+          "path": "java/ql/lib/ext/com.rabbitmq.client.model.json",
+          "sha256": "76cf74f5a6ce753fe5a2fa3524b6a97a876a8e5c57c0bfdbb5688fdaff7417f5"
+        },
+        {
+          "path": "java/ql/lib/ext/com.sshtools.j2ssh.authentication.model.json",
+          "sha256": "7e7ab4413e49957d9f92e42d41dd37194abe348cae4d54c42fc1e125d040bf0c"
+        },
+        {
+          "path": "java/ql/lib/ext/com.sun.crypto.provider.model.json",
+          "sha256": "277bf9652e7c5e4c22b0d7196490986f01503b98a5c9e5d0942c168b52d33d56"
+        },
+        {
+          "path": "java/ql/lib/ext/com.sun.jndi.ldap.model.json",
+          "sha256": "87a44be41b34ad2883457be7712a39ed388889c79c4f8d9278adbdb5f412262d"
+        },
+        {
+          "path": "java/ql/lib/ext/com.sun.net.httpserver.model.json",
+          "sha256": "61ae72076ee860528c050681c1cbcc30b3ff72fd7a8c3d86d8cf587ce40ec4e4"
+        },
+        {
+          "path": "java/ql/lib/ext/com.sun.net.ssl.model.json",
+          "sha256": "dc33cfa7252905fab9a26d7f1cb7df6efe077c836a86795b130383d0d0a8b254"
+        },
+        {
+          "path": "java/ql/lib/ext/com.sun.rowset.model.json",
+          "sha256": "ffe502fe29766c7b992b411c31517c99c306315accd289a4004c9f12534493c1"
+        },
+        {
+          "path": "java/ql/lib/ext/com.sun.security.auth.module.model.json",
+          "sha256": "7b85f1fd322882ce2de981ee8ed3367da01c0fdfd34e448b6096d7c6a437df36"
+        },
+        {
+          "path": "java/ql/lib/ext/com.sun.security.ntlm.model.json",
+          "sha256": "9c07f7937ad1abd13df162dea9dfe976529f62e9d4d99a160a025baf07fd1891"
+        },
+        {
+          "path": "java/ql/lib/ext/com.sun.security.sasl.digest.model.json",
+          "sha256": "169313813852ecd7324bd2810da7df17984ad923bf76f68981fa915520c0c423"
+        },
+        {
+          "path": "java/ql/lib/ext/com.thoughtworks.xstream.model.json",
+          "sha256": "6ccbf5e4f170bbc20c76c854bdfde696be5bb8acc1559cc884279106c77e1594"
+        },
+        {
+          "path": "java/ql/lib/ext/com.trilead.ssh2.model.json",
+          "sha256": "a08c92c4ac56718720fcfb38ed943446df00dbc3f6efddfc1fc488f4c9807dfa"
+        },
+        {
+          "path": "java/ql/lib/ext/com.unboundid.ldap.sdk.model.json",
+          "sha256": "6d4d52c63136c6de6a76b64730ec51043879a40d66ae0107c9cb35ab63cf45dd"
+        },
+        {
+          "path": "java/ql/lib/ext/com.zaxxer.hikari.model.json",
+          "sha256": "b9e2d0d5423c2e2a63bd714b0a8f6f482950deb172e34db262fb7a8749fd0b66"
+        },
+        {
+          "path": "java/ql/lib/ext/empty.model.json",
+          "sha256": "c78e9956c3a15d27d738225e17d90df522fa0afe71761f6a36e6e9f9a661c573"
+        },
+        {
+          "path": "java/ql/lib/ext/experimental/android.webkit.model.json",
+          "sha256": "7e4b0c027bcf109ec52dff502685293ebef2793929b59a8bcc3f88a4c83f53e2"
+        },
+        {
+          "path": "java/ql/lib/ext/experimental/com.google.common.io.model.json",
+          "sha256": "242315dc4318359eca26fb02c9b6435c4901c4408be72276ed57bf37878b414b"
+        },
+        {
+          "path": "java/ql/lib/ext/experimental/com.jcraft.jsch.model.json",
+          "sha256": "cbbe0b15d0eb4bb524f1e0c1be5e51d858a27b00584498d9bf3c1c274df3803e"
+        },
+        {
+          "path": "java/ql/lib/ext/experimental/com.jfinal.core.model.json",
+          "sha256": "e09d2f1a2760c30fdb558bbbbf613eafd6bf633b5932d74c7cbb0ab00b22c84b"
+        },
+        {
+          "path": "java/ql/lib/ext/experimental/empty.model.json",
+          "sha256": "be1d37a5681494b85a2a5a8e79a0b3714db2fcfad54369b7b00094dca81fadc4"
+        },
+        {
+          "path": "java/ql/lib/ext/experimental/java.io.model.json",
+          "sha256": "f47043f56ec64735bfd6762f3c1fd5b861663f8711258e50e380b6704c62d4d5"
+        },
+        {
+          "path": "java/ql/lib/ext/experimental/java.lang.model.json",
+          "sha256": "02d4e1cd21d6a659ae6b7768f2f049e342bbd632877a84bff83e4c219aae9beb"
+        },
+        {
+          "path": "java/ql/lib/ext/experimental/java.util.concurrent.model.json",
+          "sha256": "c9ccec0189ce7f6c5bc46c3183cfeee04d18af40b601f405018f130d36147835"
+        },
+        {
+          "path": "java/ql/lib/ext/experimental/javax.servlet.http.model.json",
+          "sha256": "587aad3fb7853994e8b18828d7f49f2473adc24e1e4cdf47b51473fc48fa0d78"
+        },
+        {
+          "path": "java/ql/lib/ext/experimental/org.apache.logging.log4j.message.model.json",
+          "sha256": "4c37bb69fd847dfc9e608d9b59e244b24a875a8fa49e4c2366bae361e36b3e3a"
+        },
+        {
+          "path": "java/ql/lib/ext/experimental/org.apache.logging.log4j.model.json",
+          "sha256": "b7f202083b56535882622357d2254c6478e7d237673d0d9f7e56c14ae62bcf3f"
+        },
+        {
+          "path": "java/ql/lib/ext/flexjson.model.json",
+          "sha256": "e05f648c40a48e18147a70e2c5da0a3be9db866ea49877d990dd25170752a5e4"
+        },
+        {
+          "path": "java/ql/lib/ext/freemarker.cache.model.json",
+          "sha256": "951a74ee926825cad449744fcce9650a800d5e47e5cc86d55187c23a5420cc89"
+        },
+        {
+          "path": "java/ql/lib/ext/freemarker.template.model.json",
+          "sha256": "7c3c9db73653294ca5265cc6cfe0111b746a0e712d9fa994e6b20dd176946f81"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.avro.file.model.json",
+          "sha256": "32dbc92dae8f542a52ba8695a10e0477db5d95336852e54b0d5616c46f7a972a"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.avro.model.json",
+          "sha256": "57b93e877813e6a76d5651a6de6944bbae8be62726b5ce335e6768ed6ec4522b"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.avro.util.model.json",
+          "sha256": "7ede32cf87d1b5f59a3838f1a9b92730992a5bbe8de0ba5ae1955d1c28d7fff8"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.common.model.json",
+          "sha256": "f2a25bf4247de8be00fca24b706ccb9400f2ea588fc42c3807888a9d3b663be6"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.common.usermodel.fonts.model.json",
+          "sha256": "c5941fa49e026414b3b8d3bf76aabcf1646cb3c2f7f3497026f980997c1cf823"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.common.usermodel.model.json",
+          "sha256": "831abc1515a0e6f49c27c4fd224730855cffa698ea2a9bb0e32a28bd5c9473cb"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.ddf.model.json",
+          "sha256": "d9c47cca5505a3bc2ab9ad9bec33245ef4f575b1be009d4abf0c49ad10afeb4d"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.extractor.model.json",
+          "sha256": "038c0707b8894d03c44e55d006d13d07074fc7198ec08ce7d876c7b96c08ae73"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.hpsf.extractor.model.json",
+          "sha256": "ac62cd3cbccc51e6c0ae8bc3d2c6577d9506eb3b4348b67c2e94a7d0caad411f"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.hpsf.model.json",
+          "sha256": "0c08a35aedd6f743231935d7fc31b480db16374cc8187014cf94d9d9dcb1592c"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.hssf.eventmodel.model.json",
+          "sha256": "bdfed2803414d521c85dae95c0712535cb1a7df73a14d2e691f90937b480450e"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.hssf.eventusermodel.model.json",
+          "sha256": "0d314c5a03c6672bec6663306207bcc0056ff10a97a6ce5259c2b8f918a0089c"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.hssf.extractor.model.json",
+          "sha256": "0bc38a11fbf197fa1954b96bd938268bc498b938d047f871580d0411ff017799"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.hssf.model.json",
+          "sha256": "2526963ddfd0fd6183252a1fc9d08e3015cc3ae64a310d1bcd5f9e5d3e1fef8c"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.hssf.model.model.json",
+          "sha256": "1fbfebf2d6d693d30813e18d007cb9d5aebd6ab656e119388f9f9ceef52924fe"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.hssf.record.aggregates.model.json",
+          "sha256": "d824564ba07d7ea592cc7388873b29d26259c078b0fe5b4dfdc43c7a21ab4cfd"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.hssf.record.cf.model.json",
+          "sha256": "1264745a1041d859868866aba639d4ab9d334bcede17e329aff04da3032d9f67"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.hssf.record.chart.model.json",
+          "sha256": "7021a43c9ce43ccab3a7ed93e03dc612fb252cb9c71127f9c4f520f45b78ed78"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.hssf.record.common.model.json",
+          "sha256": "9a8113d4e4673094dd72b09bdc9cfe4ceef90d10ff8f4390acfbb23d3e96d1bb"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.hssf.record.cont.model.json",
+          "sha256": "5b8b41c7e8aad21b042fb2e196cc967f6d4d8655703b01f6a3f9ae034dfdf814"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.hssf.record.model.json",
+          "sha256": "094e48e73e92a3c366f9e8f859dbea0d10cb2c803b0f380d97e91ffe3aa40059"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.hssf.record.pivottable.model.json",
+          "sha256": "fe397302c05d006c5406689d5143dee74bb29fed34e3167ce94f78c947f54001"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.hssf.usermodel.helpers.model.json",
+          "sha256": "a68661448d834b05c47f4a38a1cf857a20f4ccfb850fa1aef848708ae410773c"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.hssf.usermodel.model.json",
+          "sha256": "da33f7e993b8d744dbea9a19a242072ea6963c4cf73f35b7cf7dc59eadbff640"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.hssf.util.model.json",
+          "sha256": "5e9608d1fccb2ddede9bb93d912f87062a08b74416b14b0b1da37682746ef625"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.model.json",
+          "sha256": "3bf5e121e40d9fbee4bdd1b4d68c6f3b4dbff88a0c549e4b3bc8103c595c0fef"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.poifs.crypt.agile.model.json",
+          "sha256": "ec9b3b92e456b417d3378b9e3b66523d8f4868df1a2f8a9a59b332c0e0a5243f"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.poifs.crypt.binaryrc4.model.json",
+          "sha256": "b483e54988ac3474e20a628067d6a04f14250900f11cb5f023719ba6f5e6b3af"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.poifs.crypt.cryptoapi.model.json",
+          "sha256": "8a7f4e6a8a72a1c752d469467ef25c2d8bebf06e9909ad4c4ee933f45d0b52ee"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.poifs.crypt.model.json",
+          "sha256": "acf3c7207b7a7dd22689acbe839d77467d2c8177d40a8533b700e2731348ce25"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.poifs.crypt.standard.model.json",
+          "sha256": "27a7ea02320cef6127eec7feab7b85badac49d4c521647e5865570dea8f83e99"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.poifs.crypt.xor.model.json",
+          "sha256": "fde521d55b0d4980995bd7e8d6cad771f526b7dade1fc5f719d684e3e1622c53"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.poifs.dev.model.json",
+          "sha256": "19cb9d6bd96ec7f9ff5c09431133906a38004972d5144209a72d6918972014c5"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.poifs.eventfilesystem.model.json",
+          "sha256": "c3d561538a9b642ffa65efc98059a2e96fe636643f01e9241c7e2ad4ea72e542"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.poifs.filesystem.model.json",
+          "sha256": "bc0a4d31d9364e4b660354e76e3ec3458df1573d9dda92cd938e951794f37f79"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.poifs.macros.model.json",
+          "sha256": "18e4476f0a30022b6c2606dcd8a233e62c0a494bff021ca5eee4e95d6bec5614"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.poifs.nio.model.json",
+          "sha256": "10d521e787e6f3e28fbc27caa843c816817d40efa6a0da760aca55038622a643"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.poifs.property.model.json",
+          "sha256": "9e7f897a2237b1ec9f0cc101a0f1412ffd923240ee71c85acbc495676e93a61a"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.poifs.storage.model.json",
+          "sha256": "0207c0a382ed397f45e0b0627fdd194888a43494b3a35a8e27c05ec82af87012"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.sl.draw.geom.model.json",
+          "sha256": "9b9789f0d84b7f9f9f56d79cdf81428a09fa5a232173b13108f85688bde511b9"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.sl.draw.model.json",
+          "sha256": "bf9eb9d2843efba89f89dca975c4a456ee4e1289c4b8ba1049f160f0f4a11c65"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.sl.extractor.model.json",
+          "sha256": "1fa2400cbe32b0dbb036330f6f0238dc0cf79407f8ff45d40d0420927a481154"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.sl.image.model.json",
+          "sha256": "6c49654c03c076f636c622da6a2318720579904286ed6d1eabd28770c8d364c3"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.sl.usermodel.model.json",
+          "sha256": "4ecc9a56034ec2969237737df227e12a5f9525d35ea97ede1083468f39f78f49"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.ss.extractor.model.json",
+          "sha256": "a897a7b3c8611841f56431b04a0d6814e8191fbe90dd07b6fdece43e6c68e0ac"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.ss.format.model.json",
+          "sha256": "c18d12536c735c9200d2743244e71bd807f1024e319f50d8cff3ee24699d13c7"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.ss.formula.constant.model.json",
+          "sha256": "8600e0806cd18fd748ad9a9c8777e564618875664c61a14360ebb1def51f6205"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.ss.formula.eval.forked.model.json",
+          "sha256": "fa537ccbe717dded6fb18a91fa95c3b2726be20eec7529ed26b7fe7d095d2f38"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.ss.formula.eval.model.json",
+          "sha256": "8d04f1a1d226af1609c1dbed6d77f100f0de98b1eaeb30890ee92ef958dde985"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.ss.formula.function.model.json",
+          "sha256": "d18c7bc644ca11b284ce520873240ceb1ee8ffecc05f5c9a09be1ba937e0972c"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.ss.formula.functions.model.json",
+          "sha256": "9bf6531267455eb3996e5616d5a02db1ebb2bbc72800b1518057bd7fcb052177"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.ss.formula.model.json",
+          "sha256": "185074fe94dbf171d0a67995b936ba679d18c04adffd730729556c795594b629"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.ss.formula.ptg.model.json",
+          "sha256": "1578686fc1fa2b0185cdbcef3e80314c895493e27348b7b35871358ad9961f31"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.ss.formula.udf.model.json",
+          "sha256": "e7f930f4d6bae426029ac070fd0f9d9f60a68a3524167815148266a0142b12d2"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.ss.usermodel.helpers.model.json",
+          "sha256": "1b37e81dc18af8574fe11f84153edc7ecc2c0623c968020ee9dc7fcb422f6f4e"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.ss.usermodel.model.json",
+          "sha256": "b03908abe60ed46d6d8fcf18cebf6d395b26a4e19e51a7a6492331336cee367e"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.ss.util.cellwalk.model.json",
+          "sha256": "4501846e1bfd0a473302600ff9d3229f6b7331f36d0ad0ff00870504f61f8047"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.ss.util.model.json",
+          "sha256": "627af0dc2a01d1b082d07cda87bde77c4bd69724c0f41d942a1cbb51a582b4e1"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/llmgenerator/org.apache.poi.util.model.json",
+          "sha256": "f84da8ce9183c74b0908398aa2f433c2d0c5c0262fff144dbe9c7d5af59ada41"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.applet.model.json",
+          "sha256": "976b11b8392c8b2b24703d043581b24b2e18d34c0692cc9475d79dc12a4f67a4"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.beans.beancontext.model.json",
+          "sha256": "9b0b4042e7074bcad97f1e2887c0b4bf8de9ee0d29ce879444f59218fc618203"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.beans.model.json",
+          "sha256": "001f9cedd09a9b08d53f37beef46715e08e38af6a21d9f751b32f2fd9413ee26"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.io.model.json",
+          "sha256": "dfe56e323b6a85cd4b9d28383ff926027c3efd6f1dd48bb51d0d630492e77014"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.lang.annotation.model.json",
+          "sha256": "871a1ca87c44545289fd6f8a14c23ae43d73d78dcf158cd0d885c185c4068350"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.lang.constant.model.json",
+          "sha256": "1ddd18c1afae44e3fe36481a18cd313d5a7059c2e00f3d013cfb6b0750ccafc7"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.lang.instrument.model.json",
+          "sha256": "c00b40a0c9503deb982a5ad4c3c938d60725df28d1174c100a8e7e0e3524f12e"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.lang.invoke.model.json",
+          "sha256": "7fac504638ec9093c0af3f739a101ebd983492c0bcc3fdb33c1af4307eec248d"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.lang.management.model.json",
+          "sha256": "6a0888385f2ec66ce4cac3bac633f125034041d042269b349071675966ebd18b"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.lang.model.json",
+          "sha256": "5eb5f8718c067714f577834a0b96d0ecf6c306be510cc51f1fca6edd8049ce9d"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.lang.module.model.json",
+          "sha256": "aaeff1a4e02f0fd86baf000d645209e377e9f8c8c194fa18765de57e12fa7718"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.lang.ref.model.json",
+          "sha256": "25e2b06c508222fc43c9c08db4c4a5553d82c7d525dc5d94b5ffc1111c5b1a23"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.lang.reflect.model.json",
+          "sha256": "44bd6770671b61e65e832b813d44842336a4e0f5d53d689e433fdb74a427345d"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.lang.runtime.model.json",
+          "sha256": "bd1fd9e84d934db0f22a0320e1117b9299bc5d9357979e51bff255c85792cf78"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.math.model.json",
+          "sha256": "dc9f2a4a68eaa71a6efb726f53c9ec5979296fce8a2feee7bf305d0de467fdfb"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.net.http.model.json",
+          "sha256": "125a2c82327e8435bbce532880672da8260968bb7e0765fc3059f10061d7fe01"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.net.model.json",
+          "sha256": "f3a11e32eb027ccc80ffdb38f4bafb393facdd5d403a5211c5db5e5b8a51bbe2"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.nio.channels.model.json",
+          "sha256": "79e757cb4b7e14b307644ced2589a61d2e0175aff12d30f2cb97e3836581e409"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.nio.channels.spi.model.json",
+          "sha256": "d7e6d7d186bb3f2ef5b5099a45ce0bcfaf6c54aaed4ff601e14ce55e6c917fb9"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.nio.charset.model.json",
+          "sha256": "392bce9042d42a0ac06bd6580c67e1d2e6b5ba3a28015c9fd81ac7d5de6c589b"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.nio.charset.spi.model.json",
+          "sha256": "f066520698fa6250d8527ececac3010a8adf7fb2fc495f6c9353439318119ad7"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.nio.file.attribute.model.json",
+          "sha256": "eece90dd4c7eb1f54f7dde1d3f1286c9343239063546fafd40645dbd8a712690"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.nio.file.model.json",
+          "sha256": "b48d6367e31e476925d9384c9bb75fdcdd10dbde8ede285a49496fdfe365290a"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.nio.file.spi.model.json",
+          "sha256": "1cb3681478812a6b761083ab1213319efc700cd744f48bb8ec0d15028c2fdd7e"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.nio.model.json",
+          "sha256": "a3504ae324e063050d088d3afda9e93e2b8e70febd0f785f7953e3bc1cd81438"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.rmi.dgc.model.json",
+          "sha256": "9c70d778e694b7e6c5b2e813d7f119b32050b1d8e541e085f42d3ddb52b3b3b6"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.rmi.model.json",
+          "sha256": "0256651fad886d14439a8e30b5c0ee6138f6a90409f91baa550905bcd37a6f13"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.rmi.registry.model.json",
+          "sha256": "91bcc6605675f792880e3d2fc372090ee748f3d7beef38d8a53abcbb13b958e5"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.rmi.server.model.json",
+          "sha256": "807ce4debeefd480611acc231a76d6edefda7c61b434ac1f32008e950462b9b8"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.security.cert.model.json",
+          "sha256": "c385d7c9742427364e6ac0a583ceab6ff4d83793518883db95915f8c145c35f2"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.security.interfaces.model.json",
+          "sha256": "1851ce351db9a3639e2205f16da3e6b86a9ac0b21998e9c844840a5bed4f707c"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.security.model.json",
+          "sha256": "1ee52f229e63df39dc4b8ee10679f2a8bdea7cf3c764ea83febe5de7e4a43107"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.security.spec.model.json",
+          "sha256": "70be289c66c1cf9320ac817661cb6e42638be6225fa0ab6628806bfa421e877e"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.sql.model.json",
+          "sha256": "7a140029864cafc38cc0d7681b0cb7ff84d5271bd0c8d73439dce442ccf82f49"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.text.model.json",
+          "sha256": "1ef705756b9355c52686ae725a0bd6ecd1bcb541118979fe4a96cf4cdd4f1ece"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.text.spi.model.json",
+          "sha256": "dbcf9180a6c4f0d905d22388cc4d44a70c1c98554a6898fad210b549e0b67f74"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.time.chrono.model.json",
+          "sha256": "7c7dbc031b3fd6e80ab140b23ca782559ac83d99df32e86e64dc2a5ac3995fcc"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.time.format.model.json",
+          "sha256": "ffba7c53a8a5e1d252530839f5e5ea0ca37a00e632d2fc9716a1ffc654b86a6c"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.time.model.json",
+          "sha256": "c42398a6b902db6b882484e7a98bfd5b912645ece4c896a4db89b092f227a7f8"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.time.temporal.model.json",
+          "sha256": "7e4ea8c166a403e7b9c1edf410513d29a5abcc4b92ae4fbbf3493dd06c55985e"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.time.zone.model.json",
+          "sha256": "619d2e4ab5b683588dbc5ae7b1330c83862ef830e2958d80b2b32c616c0a2236"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.util.concurrent.atomic.model.json",
+          "sha256": "2c2e52b90b451882a3e9335794276c5adf0928b797b9b4a962b4fafa68b92aa5"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.util.concurrent.locks.model.json",
+          "sha256": "7dae2997a40d5e2e1025d6aa59c5ff7707169238151370fb0e0f69e11930f7a0"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.util.concurrent.model.json",
+          "sha256": "3592a3413ad598c947d66aba29c200a0b0b1b8d0e4fd8afb534bd0a58a91c4b7"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.util.function.model.json",
+          "sha256": "9226663480a8c20b92bfd584479d880967eb218f033da867ebebff029b6c0a50"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.util.jar.model.json",
+          "sha256": "8be4c162ac74480c30a003b198bd388a485a6af913c93477f55229ace909208c"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.util.logging.model.json",
+          "sha256": "d9dd931e8c7a967ded81694ea7feb680287e418f8a307bc42b29a351e481aafb"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.util.model.json",
+          "sha256": "899e41a32e8a8b631913cf86dd9bc4c63976f5677c2061b9dcba96d473aebf77"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.util.prefs.model.json",
+          "sha256": "abdffb562551971fdecb87fb2854f75696d013dbfa30adce3596c6c03666f328"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.util.random.model.json",
+          "sha256": "27c13cf0d1feec1c272bb8534fc9fef30c88e479468888d4d8cab7cf85bc4051"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.util.regex.model.json",
+          "sha256": "dce193e7127ad4a3beb4e29d6578c38312c063f2b8467156b79c1f95355eea0c"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.util.spi.model.json",
+          "sha256": "606a884d4d40f5cc2ad65852e2245be8d158b0afa03e2b3c21ca0e955fbe23be"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.util.stream.model.json",
+          "sha256": "bc563cbf93aad0c1f5506b4386fda6ec4bdddc6d59f29fd2977591775288cc59"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/java.util.zip.model.json",
+          "sha256": "f95cd18018798623effbe3457042750cf255bacd0957b0544d606c58731a3c2b"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.accessibility.model.json",
+          "sha256": "8c3e78bebf20ca35c56787515964ee6bde81f895138f07d5d385fc09437378b0"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.annotation.processing.model.json",
+          "sha256": "7dad1327805dc0dfe8dbc14dda544439ed21d76e23ed24ffd9c36afe680ce08b"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.crypto.interfaces.model.json",
+          "sha256": "d4868b38a9192df7fc2afb79c460322e11f9377b7a8a10a2f939c4b0341e43ea"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.crypto.model.json",
+          "sha256": "f58919fc827caa9790b672c6c6eff0ab93ed9d9f71451cb71f86e040f420ac3d"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.crypto.spec.model.json",
+          "sha256": "866f9a7fc3cdf2cb8c846c06b62155d6e99018563d9cee8469444e9c57fde4fb"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.imageio.metadata.model.json",
+          "sha256": "a0b93fc7eaf6a7592a37887052c97a60f925e96a100c45e9f93f2d190d37e663"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.imageio.model.json",
+          "sha256": "6c48c078e896ef152913682cd09b5a711b2b2884aef631c0abc7eadba12e944f"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.imageio.plugins.bmp.model.json",
+          "sha256": "9de3281cba439b69d70a898d4cabae94cdf787744c8e5461b2ce6b0561fc9578"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.imageio.plugins.jpeg.model.json",
+          "sha256": "317446ac14c39017ddac39499bf133b4061018db14f01864c356d6ed5dbff23f"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.imageio.plugins.tiff.model.json",
+          "sha256": "bac72e6ac00f249edd10d81c49816a1c9173dcd42503f5ab11b8345124ea7b9b"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.imageio.spi.model.json",
+          "sha256": "88c7bea631cd3d7a42bc7d850bfbae45d0b70b6b2d4efecc04b7e65b0f2b8fc0"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.imageio.stream.model.json",
+          "sha256": "6256aee3d487b28a98b6d3103f42795f1bcb775c445e2c98418087f927129fdf"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.lang.model.element.model.json",
+          "sha256": "e55b64a5832e72d0d717726d5f840abd7b6b68e2cb4ad5d8f8aeea82b04b7a0a"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.lang.model.model.json",
+          "sha256": "a1bd246f8eeb763baf2ce728ab17abceeb257d5d24faf724840215b440abd24b"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.lang.model.type.model.json",
+          "sha256": "565b6118e813c94fe24c30330febdb987253cc2c7be369e8c11a05958303c0f3"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.lang.model.util.model.json",
+          "sha256": "f1021454ff3b054f93748b8db3bbe708da480eaf35d5f9c48fba89188fce2ddc"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.management.loading.model.json",
+          "sha256": "d2334567cbfe1e7c8aebc3ea3adc32aa7965f48a158ac4f6fcaf94fe3298fc3a"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.management.model.json",
+          "sha256": "dc9a791d2c1c9b0b3d6cb5a3d3ed60cb7372ade3dba01cac291ddb625ca66b06"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.management.modelmbean.model.json",
+          "sha256": "9d5376e5db142c082ecbd27435dfdc079b044a609b13d784d834ec7cb8e9583c"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.management.monitor.model.json",
+          "sha256": "1d69b14d64f7171f8fdbbc737afa08d9d555e5bc31a4537529ee3db6009771ef"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.management.openmbean.model.json",
+          "sha256": "a9c9e204831a3b6fa37110a80f67aeb61613c353fed53a171ab1a5b116993d4b"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.management.relation.model.json",
+          "sha256": "1a3f3eec2f62dff43a58c8691ae57c240047c4c586fb44520d6107b9284ac8f7"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.management.remote.model.json",
+          "sha256": "72c79135aa5377c587906698ecad74e3afe9651b059d91e9a654febd696c1892"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.management.remote.rmi.model.json",
+          "sha256": "9971a843eecc07f241eff50ecdf4c124e8bd2f60771ab3be59d8372aeb274aef"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.management.timer.model.json",
+          "sha256": "c49e6d89f652974e645b72021333c8d3646614b9e9ece6665b1816f1d1a03669"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.naming.directory.model.json",
+          "sha256": "4b7953d5aeadf3cfa7c452c53ff6ffe8f39a28245253361f9efe4ba3d53aa67f"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.naming.event.model.json",
+          "sha256": "f97bfd2e7cfd9b9207b3c640ba094f62e622c2218bbf5827bc0d4ecf8d6dc580"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.naming.ldap.model.json",
+          "sha256": "03e704fb4d8db7942772a9301f844fc683698791927de614f7d942b4dc737276"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.naming.ldap.spi.model.json",
+          "sha256": "cfbdc68092660544ada80cfcb79afed9feea6640d95bb1c31af6b900ea06a94a"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.naming.model.json",
+          "sha256": "e2c77e6310c0ae4459c1ebfb8c38b19bb5593d6b72e1a1dee18517afe666885f"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.naming.spi.model.json",
+          "sha256": "961aa3baf18037609c34291afc5deaefe85b36ff47d62db0316a723632be8e8b"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.net.model.json",
+          "sha256": "c3c0a613480efe35f1103473d5441049859aaea8be4118e705d89aa1a0a30d06"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.net.ssl.model.json",
+          "sha256": "2f04a4ac14985bd7fb06c8cf9c412ec9e6ea05d03b66aa0800b3bb52e8e1691e"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.print.attribute.model.json",
+          "sha256": "c7f56436589f0f23defe34521c92f7f2fb2922d0d43a7c3a7764f8655f2d5a09"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.print.attribute.standard.model.json",
+          "sha256": "f99883bcdf61aa6e95728b0139503644974646102b7e81b9220861974cb726aa"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.print.event.model.json",
+          "sha256": "4c1a87d3b0f7a1501370f49bfcf3de163c02ae978dd5d0cf08d540b32f37f843"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.print.model.json",
+          "sha256": "a66a7e73911aa0677bbcd257a696e6dbe56d0c1fbc09ee5dc8d4a3f94049d6fd"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.rmi.ssl.model.json",
+          "sha256": "4986b59aab99d8c8807461270dcd23433972e0708b7018dd08f43ba127f8aa64"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.script.model.json",
+          "sha256": "a54bfeaed95324881699fd3220c173ef26074a261b564c0203ad49e1d9a242b5"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.security.auth.callback.model.json",
+          "sha256": "c6cbe69153a91597ea5811b666d6ae47a349bc2a69b94b10f51c5e513b5b73c5"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.security.auth.kerberos.model.json",
+          "sha256": "ba7524d8ab292eb02b9f8f262bc6d202a2b8ae64486db9a53ff185e49a9e433c"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.security.auth.login.model.json",
+          "sha256": "82deff2a0d4abbbee908d8aa132fe4623be1ebcc6e4a50ee7c726f38ea60b367"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.security.auth.model.json",
+          "sha256": "78a2a98e9c45713b6df084fc431a693433d0a42d2346406f2a7d6317908187b4"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.security.auth.spi.model.json",
+          "sha256": "231037be874b114317225d41c9459a6f26e3036f90a04e6041fcc02a67ab87f2"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.security.auth.x500.model.json",
+          "sha256": "e8b2f52875380d943aec234a13b062b2b856c5af7aebd1abbe95e8be02910ab1"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.security.cert.model.json",
+          "sha256": "48594afe7777001660a637ba1980199392b12aad98710413becb91c60b4fa29c"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.security.sasl.model.json",
+          "sha256": "a11a6fb9e70acf6b261810079caca62b7109404ef245cc995754d57663405452"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.smartcardio.model.json",
+          "sha256": "716d511605c2ac9939d29cb1ba4ffcfbe9839a8dc1d6d2375b88a3a490bf72b3"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.sound.midi.model.json",
+          "sha256": "89a16ca18dbda0d2869c2895b8899246717f242a4548c2ba791da2e8f8f85594"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.sound.midi.spi.model.json",
+          "sha256": "995db9848d923b53f21367fd8d8639bd1a4e7e2b73a27ffe8a5f04965beefe0f"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.sound.sampled.model.json",
+          "sha256": "2aed07617ded1790ec878fc852ab1fa1bceff2422f27b0f3ef243d1fa9b4f7ac"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.sound.sampled.spi.model.json",
+          "sha256": "a62c024adea9934fe82e4d8d91a51a00cc40d511633bed67f0018539c1775cc2"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.sql.model.json",
+          "sha256": "98ac87ea1119f130483a5d03d36e3a9bdffcfed4d47fdfc4ac483ef577016741"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.sql.rowset.model.json",
+          "sha256": "1fcaf72e0800f0774bc35bac038b073b08cc424987adf65494b2db7ebd232c6b"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.sql.rowset.serial.model.json",
+          "sha256": "b7dc6000a2ab8560cbe4e442bb4b4ba7619bc9a8f895bd4bcae2c4786bf4a7ff"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.sql.rowset.spi.model.json",
+          "sha256": "bd3b21790b94a43421a5d65dfdb70d6637c352c36e6e30076f37937901d22ee6"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.tools.model.json",
+          "sha256": "2faf584b49ae14f57fd18f5605a8f8757e9eb4bae6acaeeaff2d05eb4e567467"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.transaction.xa.model.json",
+          "sha256": "dcca5cc7c9bbb6f2c2b550325d25c40792657d781e916c027345f9031e83809a"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.xml.catalog.model.json",
+          "sha256": "3e7a360a37340cb588cbe8867ab9b97c2cd2b7d1db7fb8b039930652c2443894"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.xml.crypto.dom.model.json",
+          "sha256": "56ee92a93487d2f6863eaacaa0b06e5d6c979e1a6949134d488737a639cf50b3"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.xml.crypto.dsig.dom.model.json",
+          "sha256": "42c7ebe74db3e32592f58c68e4f58cbce41f0a5367869bbb21ca3b005fdbf670"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.xml.crypto.dsig.keyinfo.model.json",
+          "sha256": "0c9e765aeda2f567b98c956745ad9450024a1919644e5768f75be15d54af0430"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.xml.crypto.dsig.model.json",
+          "sha256": "259d5c0479dc756acb7917d916e663e79d87416ac7926f837431297b25bace68"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.xml.crypto.dsig.spec.model.json",
+          "sha256": "bc41610e4f0346f074a353f09798e84f0e5ce18f4a6fa5b3c390a771c9d8b183"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.xml.crypto.model.json",
+          "sha256": "939b511e867b27547d8db1d9d7bf8a0ac4357d8d24307f94fb43dd414c54e2f7"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.xml.datatype.model.json",
+          "sha256": "e39f59050535fa3269a6f034f25a42c2bf26d1b6a24e0db7b8595b1f0dfd8ac4"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.xml.namespace.model.json",
+          "sha256": "fd770103cf5b88daf5571c1ec1ec3ed016dfa34fe9d6c04adf4c8d87a703f285"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.xml.parsers.model.json",
+          "sha256": "23f0a082419c3229247bef7288c0f32c1f88ea77621579c3f8c82a3bc87390e7"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.xml.stream.events.model.json",
+          "sha256": "a8f4f6a50f7c47b666850918910e8c0b339dfd7bb397c99182fe4c543399881b"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.xml.stream.model.json",
+          "sha256": "21b81b29bca22b8337e3bed590df10b08a95328cd83d7d86d102a1055e83670d"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.xml.stream.util.model.json",
+          "sha256": "2a1ac99cbaab91344e5d1705272934ff4f70f79b627fb86f6f89110818877590"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.xml.transform.dom.model.json",
+          "sha256": "055b0d748697ecee6509905415c22f44f710b79655897e93082a56377ccd1e91"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.xml.transform.model.json",
+          "sha256": "bbfd2cf449d7fbdba576771ccbbc01e4bd8728fc1c7d12b2e9b1cbc55599bfb6"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.xml.transform.sax.model.json",
+          "sha256": "747b8cf1a8b8a05817bef8de438e4a35809db86563453da6847fd3e6654872c0"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.xml.transform.stax.model.json",
+          "sha256": "67acd35881bcf1dbf126a60762ab225f71bb23829da3404f1700f8d5e87c929f"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.xml.transform.stream.model.json",
+          "sha256": "7ab1177147a213ae10334b4b28a599b136247e3a158a370d31e2a261b7e8bc6d"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.xml.validation.model.json",
+          "sha256": "b0a270809d78b3820a4765251864d7d0428973e18c6eac374bdc07aa54402998"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/javax.xml.xpath.model.json",
+          "sha256": "76dbe2d2640a5b4652ae5379685ed00bfaf14a69075affc6a8a4428bd7542772"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/jenkins-json-lib.model.json",
+          "sha256": "2dd36c8c6f542cb6bb1bed683749660eb5b56acbee598643a09f046bb3f40f45"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/jenkins.model.json",
+          "sha256": "537d15ab07c373e6fd3ead95a3ab729a2298b6bed1699b48f3849251ba47bbcc"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/kotlinstdlib.model.json",
+          "sha256": "84f22d8c855b5b1c0648c162b582837ea75e19e8e5076b916ab325a79ab9ba88"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/org.apache.commons.io.model.json",
+          "sha256": "4cbdc750807c38a51a612b4b3ed00cc1522b847b0ce91a870a5490a265db4c57"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/org.apache.commons.lang.model.json",
+          "sha256": "cae711b392b227fd3f39a166627e8b9201011f60c92cceeec4d06cde8e8399c4"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/stapler.model.json",
+          "sha256": "86b19d9a2663e380b63165f3824ea84754a0ee066e24634eb5882914b293c8ce"
+        },
+        {
+          "path": "java/ql/lib/ext/generated/modelgenerator/struts2.model.json",
+          "sha256": "da89e53e019702caf4f2c64ed1f92ddee3d5ce8e907c55e80a46c020ab9475e0"
+        },
+        {
+          "path": "java/ql/lib/ext/groovy.lang.model.json",
+          "sha256": "658f1cf13689755c69e7388c26eff860ee37710b1afa6c78a97a142c35e3d322"
+        },
+        {
+          "path": "java/ql/lib/ext/groovy.util.model.json",
+          "sha256": "519204d7b5c697a30596663375ed993ac40a04b70883ce20b81fad2d6f7cd049"
+        },
+        {
+          "path": "java/ql/lib/ext/hudson.cli.model.json",
+          "sha256": "8337512bb6cd607bba0ad8c81d9e35089f3070d274fa8a8915dc9b0c1f8114b9"
+        },
+        {
+          "path": "java/ql/lib/ext/hudson.console.model.json",
+          "sha256": "c7f346fae5358d954053c1566574a46151a3f08b3e1be4d9398b9ff0db2cf504"
+        },
+        {
+          "path": "java/ql/lib/ext/hudson.lifecycle.model.json",
+          "sha256": "b0c2a8a56e05dfe2d996e0bcf50d90a2840b7f92b8cc2544cce7d6982a5905f0"
+        },
+        {
+          "path": "java/ql/lib/ext/hudson.model.json",
+          "sha256": "929fcdf92241e7ba081c81f9072c812ba1a9da1750eaab8db641b605da03cfc9"
+        },
+        {
+          "path": "java/ql/lib/ext/hudson.model.model.json",
+          "sha256": "e92e2841ce93ff4e4ad6a969cf73f7c2e0765451c691134076abd3bc7dddc69a"
+        },
+        {
+          "path": "java/ql/lib/ext/hudson.os.model.json",
+          "sha256": "f24baa6313f82cf33db907eba414f541e01a859104bd70f913c6c8f71ed4a2e7"
+        },
+        {
+          "path": "java/ql/lib/ext/hudson.remoting.model.json",
+          "sha256": "874b22439c484206b173f65568bf24168cae58db134a2b0f553a4781abce0ef7"
+        },
+        {
+          "path": "java/ql/lib/ext/hudson.scm.model.json",
+          "sha256": "0ee158c96b6b5bce86b8315dca91305aad4e562e05468168527d880d81a22cc1"
+        },
+        {
+          "path": "java/ql/lib/ext/hudson.util.io.model.json",
+          "sha256": "db7fa84bb627a973610a07c04aea26670a7c3852cbf31662a062d2f958501a66"
+        },
+        {
+          "path": "java/ql/lib/ext/hudson.util.jna.model.json",
+          "sha256": "4bf589b1881a2d8f03d2b7da485f3663d24b637ceae7fdda48fe3f8181deef40"
+        },
+        {
+          "path": "java/ql/lib/ext/hudson.util.model.json",
+          "sha256": "3117094f375bf999ddaf1e522dd06d73a3cdb241358ab1ef6ada7a5b39f023fa"
+        },
+        {
+          "path": "java/ql/lib/ext/io.jsonwebtoken.model.json",
+          "sha256": "17fe6884e3f9dbdbfed248a7ff7d4270aa08201aceef27f2efa79c9e86389756"
+        },
+        {
+          "path": "java/ql/lib/ext/io.micronaut.context.annotation.model.json",
+          "sha256": "9e8e747ac6b88ab5e057729279a11b18c37fd7e246bd0faa5f3c1edc14b191ac"
+        },
+        {
+          "path": "java/ql/lib/ext/io.micronaut.core.convert.value.model.json",
+          "sha256": "b39b4e530d3022fbc32dbe30dc254812242a1fffc77fe1c7c755c8bbe52b0cce"
+        },
+        {
+          "path": "java/ql/lib/ext/io.micronaut.http.client.model.json",
+          "sha256": "4f3949f8097a6cd518f2c69748188e8f324c4a89d5804a9e01bcd546650de6fa"
+        },
+        {
+          "path": "java/ql/lib/ext/io.micronaut.http.cookie.model.json",
+          "sha256": "4d4e6a23e85fafdac5e0536d6fef29d283a32c825b2e4b691fedeaaf482cf72e"
+        },
+        {
+          "path": "java/ql/lib/ext/io.micronaut.http.model.json",
+          "sha256": "81a31434ab46cef75b91ab89194e1046d004200cddabe0e218d6c9dc8bea15bf"
+        },
+        {
+          "path": "java/ql/lib/ext/io.micronaut.http.multipart.model.json",
+          "sha256": "8405f5c43a37ca346f7a256e24a6b1a01e69f63b762326dfd309fc38faa87c51"
+        },
+        {
+          "path": "java/ql/lib/ext/io.micronaut.http.uri.model.json",
+          "sha256": "60cf691ff3c91e7fa6c51de59593b10d0831389192dddc60772d6c81341ef789"
+        },
+        {
+          "path": "java/ql/lib/ext/io.netty.bootstrap.model.json",
+          "sha256": "805d4fd56bfffa30395565302ddd27ec994553370b7f52ee92394de1881433a1"
+        },
+        {
+          "path": "java/ql/lib/ext/io.netty.buffer.model.json",
+          "sha256": "8c0e7b2b9f8f6947d5daade157680b0c7ec6e1aceec474d59e33142d6d70eaba"
+        },
+        {
+          "path": "java/ql/lib/ext/io.netty.channel.model.json",
+          "sha256": "84617105fede322e88dd99ad441551179373a3e4f095818caf55f12402ab3e75"
+        },
+        {
+          "path": "java/ql/lib/ext/io.netty.handler.codec.base64.model.json",
+          "sha256": "7ac860e127cab5b443d9547d281e188077613c9eccef66706ffccc378911215d"
+        },
+        {
+          "path": "java/ql/lib/ext/io.netty.handler.codec.http.cookie.model.json",
+          "sha256": "97811cf6811e3a264330a6d509b2a8393ca2e9d92a73eaa0087717ee7c0a2287"
+        },
+        {
+          "path": "java/ql/lib/ext/io.netty.handler.codec.http.model.json",
+          "sha256": "583f7ab0b73b293acdc197400666ae571eb487583175cb8d102b3e26ed62de5d"
+        },
+        {
+          "path": "java/ql/lib/ext/io.netty.handler.codec.http.multipart.model.json",
+          "sha256": "9f27bd0d494114fdefcf1a916c4b017c88daf265c0829bfdc38674838c499768"
+        },
+        {
+          "path": "java/ql/lib/ext/io.netty.handler.codec.http.websocketx.model.json",
+          "sha256": "031c06500edef79da97b8450822560cd66ff5b7386145409f276e28ab753a323"
+        },
+        {
+          "path": "java/ql/lib/ext/io.netty.handler.codec.http2.model.json",
+          "sha256": "90e891e44aa77e8f0279f944af1da42d6a40db3f2b193b4e2202a859bbf03446"
+        },
+        {
+          "path": "java/ql/lib/ext/io.netty.handler.codec.model.json",
+          "sha256": "afdb98e8db5581d356909ffeba96f696eb269131f599b092bc49a615bbc71d73"
+        },
+        {
+          "path": "java/ql/lib/ext/io.netty.handler.ssl.model.json",
+          "sha256": "69a8fe2806e9a957ff9f24fe42456749791fd91fb4d83b21799e3b6fdb5d4ace"
+        },
+        {
+          "path": "java/ql/lib/ext/io.netty.handler.stream.model.json",
+          "sha256": "e56c4b84d30b8c14097e04e0c090e34f0c66f3e0ab7c8962805081f5a3e98e07"
+        },
+        {
+          "path": "java/ql/lib/ext/io.netty.resolver.model.json",
+          "sha256": "ceeba8a0fdc647435e48aacb62dd1b5f9f1fc907291112bcb67ccad2b7b59c08"
+        },
+        {
+          "path": "java/ql/lib/ext/io.netty.util.internal.model.json",
+          "sha256": "a4182c60afa97bba22bf5d23e8d478e012318b7dc856378bd6f0ab289eb93330"
+        },
+        {
+          "path": "java/ql/lib/ext/io.netty.util.model.json",
+          "sha256": "977b6c00e47f9f38bdf4803ff08f5f32b398b91cf3101a2b1bf3372b46729ded"
+        },
+        {
+          "path": "java/ql/lib/ext/io.r2dbc.spi.model.json",
+          "sha256": "b86b1109a5ef3cb221cd714c1f3db81b3e51d7676b90125bface996272d84b31"
+        },
+        {
+          "path": "java/ql/lib/ext/io.undertow.server.handlers.resource.model.json",
+          "sha256": "2d28c3e1c96c6959800c414b05801e05aaa0f23acc332c57f8065dcf2be5a2c7"
+        },
+        {
+          "path": "java/ql/lib/ext/jakarta.activation.model.json",
+          "sha256": "7e8d4c6024ca51ce848eb2562ca84209e945a05fee31fb67938f81e5daee69a9"
+        },
+        {
+          "path": "java/ql/lib/ext/jakarta.faces.context.model.json",
+          "sha256": "5737c0c4b95406ed59997be2d9a822df54f8ec967e4209e563f405fb3a1c7885"
+        },
+        {
+          "path": "java/ql/lib/ext/jakarta.json.model.json",
+          "sha256": "82663b5864fc86498bade20840c5dcf91b79b75313ac80551752aab562ec0d31"
+        },
+        {
+          "path": "java/ql/lib/ext/jakarta.json.stream.model.json",
+          "sha256": "5c760b6eac20e88e84dbf8815b949d3bf123d2a77844b340a1e8fdf391ddd4c7"
+        },
+        {
+          "path": "java/ql/lib/ext/jakarta.persistence.criteria.model.json",
+          "sha256": "a7428add478c56cb41deeb7f06c43b119f00d6ae6a6558e19a74ae62456ae008"
+        },
+        {
+          "path": "java/ql/lib/ext/jakarta.persistence.model.json",
+          "sha256": "9c5275373d24f7aefe3430638ccfb17914126266d99cd5ff7f6633a13f585676"
+        },
+        {
+          "path": "java/ql/lib/ext/jakarta.servlet.http.model.json",
+          "sha256": "04dd2f8b3510ad2fa573a85088ce192ad29e3bc8df4902151b0ef9c117403301"
+        },
+        {
+          "path": "java/ql/lib/ext/jakarta.servlet.model.json",
+          "sha256": "e69b149650876ac9222256a763f54eae94406ff3664760389d0015d5405106e5"
+        },
+        {
+          "path": "java/ql/lib/ext/jakarta.ws.rs.client.model.json",
+          "sha256": "aa1d90e9d6fba9b7c7a35dd5ddd335e087b6231a8ca4c4962e435aad26fcb839"
+        },
+        {
+          "path": "java/ql/lib/ext/jakarta.ws.rs.container.model.json",
+          "sha256": "9ba5484e77094b48e82ae21f4c4cfaaa17838200075589da4ce6871bb3a0521a"
+        },
+        {
+          "path": "java/ql/lib/ext/jakarta.ws.rs.core.model.json",
+          "sha256": "66d4010d05c2f8632b40bd95d9b68dbd8bec09620f271ab624f0ff93366e16a0"
+        },
+        {
+          "path": "java/ql/lib/ext/jakarta.xml.bind.attachment.model.json",
+          "sha256": "92233587269e4ae74b504f58a9f3af0ed67454b0fab9b7a8afea58eb8a3732d1"
+        },
+        {
+          "path": "java/ql/lib/ext/java.awt.model.json",
+          "sha256": "ac07a3eb344c00cfb29cc0de760457a40c01840e6692d616c6b0d9beeab7aa45"
+        },
+        {
+          "path": "java/ql/lib/ext/java.beans.model.json",
+          "sha256": "bed476c08cce565c8740dbeecb239b94b2b8fbe231cb035974889c563e8cf9fc"
+        },
+        {
+          "path": "java/ql/lib/ext/java.io.model.json",
+          "sha256": "f79d3beadb946955db35a0cb092b8343ac1d173d27aba2bc5a327e6a0ce41dd8"
+        },
+        {
+          "path": "java/ql/lib/ext/java.lang.invoke.model.json",
+          "sha256": "5d3fba400d545ce8a66a0caed583e3f99fed5cc1b032b75e5ae215d0b1038c71"
+        },
+        {
+          "path": "java/ql/lib/ext/java.lang.model.json",
+          "sha256": "53727f581a3476c298311c07fdf177dad30ac64ae1b53cf3f2d7fe329bd27e96"
+        },
+        {
+          "path": "java/ql/lib/ext/java.lang.module.model.json",
+          "sha256": "3439ff7409afe0bf6b52ba6061cce44b5ec2143907feeadfbdff0229452d8fd1"
+        },
+        {
+          "path": "java/ql/lib/ext/java.lang.reflect.model.json",
+          "sha256": "0952ce4c400aa23ca22e79617a44f3cbbf83cce15f292456995054c901bcc18f"
+        },
+        {
+          "path": "java/ql/lib/ext/java.lang.scoped.model.json",
+          "sha256": "d64715c70ad012d38afb38184a1777a0300d55622c877ac75aa210a2c7cf4fc2"
+        },
+        {
+          "path": "java/ql/lib/ext/java.math.model.json",
+          "sha256": "a0268aa763c0ae51891b6f76f22d78efe83a052c55b0396c4e864469c1200b4f"
+        },
+        {
+          "path": "java/ql/lib/ext/java.net.http.model.json",
+          "sha256": "010c2fe70fcbe413dc0e60be478a18401135eff0273db733c1dc07cac8c44355"
+        },
+        {
+          "path": "java/ql/lib/ext/java.net.model.json",
+          "sha256": "ed436494229b727dabfef09b3e5823aa7531e25b4056571b121dd45a0fe96622"
+        },
+        {
+          "path": "java/ql/lib/ext/java.nio.channels.model.json",
+          "sha256": "868be0084207e036e8c4a18fed9e93c9658699e45656aed3faf649c66b860453"
+        },
+        {
+          "path": "java/ql/lib/ext/java.nio.charset.model.json",
+          "sha256": "ff6e412eaa71b49ca473aa821cb2f2a3ee972d747b98d1adef7fd4bebda3d735"
+        },
+        {
+          "path": "java/ql/lib/ext/java.nio.file.model.json",
+          "sha256": "b0db0c2abd4ad550fb904312b19f17236570a8144aca5f5d7e8d97912eb65622"
+        },
+        {
+          "path": "java/ql/lib/ext/java.nio.file.spi.model.json",
+          "sha256": "ac89ce676425ab7a10d7f2eee98783d196dd7d6e79ed3afb0b257e0f8638da69"
+        },
+        {
+          "path": "java/ql/lib/ext/java.nio.model.json",
+          "sha256": "8345de1212362b103aa9bb4413bbc32805f1b89e2eb80717c80529ee112aaf76"
+        },
+        {
+          "path": "java/ql/lib/ext/java.security.cert.model.json",
+          "sha256": "80abc07787669c3ca1fa0a0f8f871b5ed0b0547b7cee47c0b62c127613316b43"
+        },
+        {
+          "path": "java/ql/lib/ext/java.security.model.json",
+          "sha256": "578dfc20a6da029b7ccae0db0d0c6dc1168e73aa7c0e40787ba76a0338edf9fd"
+        },
+        {
+          "path": "java/ql/lib/ext/java.security.spec.model.json",
+          "sha256": "9c1872f9350329e2443d357d61642b7c5c21ba944c8d7854afe617e6e674574e"
+        },
+        {
+          "path": "java/ql/lib/ext/java.sql.model.json",
+          "sha256": "0da230b1397f7b297e852c61933a9263a0a52beed9aaa9a5a6e03dfcd3a6cdd2"
+        },
+        {
+          "path": "java/ql/lib/ext/java.text.model.json",
+          "sha256": "a8d8f5ee9226e137baccf61c33908468e19e1ba6af1dbab8d1f768c4bd0ac1b5"
+        },
+        {
+          "path": "java/ql/lib/ext/java.time.chrono.model.json",
+          "sha256": "bc12b78f87d97123463d03b3f8744bc2e9364ded7bb2dfc659d239ca7970333b"
+        },
+        {
+          "path": "java/ql/lib/ext/java.time.format.model.json",
+          "sha256": "aced36c78e7de7b983d36993e1383c348691c5f49ce470d7c1b8608c96e8fa42"
+        },
+        {
+          "path": "java/ql/lib/ext/java.time.model.json",
+          "sha256": "18eeb2a7d1d2e7c0baf81af08d29cd159f0a7aa6b4791d06a9d626135bd09953"
+        },
+        {
+          "path": "java/ql/lib/ext/java.time.temporal.model.json",
+          "sha256": "559571116e3e113f36a2e05984b4454405e47595489ed2b61f0361378286f620"
+        },
+        {
+          "path": "java/ql/lib/ext/java.time.zone.model.json",
+          "sha256": "866febc6d7836900bc274e426d83ff9e552ede391e8386e9fa209d85a12afbea"
+        },
+        {
+          "path": "java/ql/lib/ext/java.util.concurrent.atomic.model.json",
+          "sha256": "65c92fb03d2a888be7e98233f15d895a8c578711e91d800bbe2f3d4deca92d09"
+        },
+        {
+          "path": "java/ql/lib/ext/java.util.concurrent.locks.model.json",
+          "sha256": "60e23878234ac6d74df3aea404a2d0b3e7bb7219e14a179af2814f77c670b2fe"
+        },
+        {
+          "path": "java/ql/lib/ext/java.util.concurrent.model.json",
+          "sha256": "c21015fbe67e13dabc129b5fbe2ba8d671ee6edacda54430903bf277e8eae676"
+        },
+        {
+          "path": "java/ql/lib/ext/java.util.function.model.json",
+          "sha256": "1fb634e95314b0a290d1e5beafb94b058b033f4fe7dbb24ab73f1975505a1f12"
+        },
+        {
+          "path": "java/ql/lib/ext/java.util.logging.model.json",
+          "sha256": "93f153c25c10f81718f377bc5f72365784b1a5566861578ab70b63ae9ea0375a"
+        },
+        {
+          "path": "java/ql/lib/ext/java.util.model.json",
+          "sha256": "155c1530c3e807c7be65093e5d667701ae2c0d0923758f63ee8ece6dc402b044"
+        },
+        {
+          "path": "java/ql/lib/ext/java.util.prefs.model.json",
+          "sha256": "50ab7aae8d42dd0305ae474b60d4153086f99e22d5b32907a5acb5ca74cc327c"
+        },
+        {
+          "path": "java/ql/lib/ext/java.util.regex.model.json",
+          "sha256": "6bd13b5ec5aebf12751e0f55420647555b99583990cc700fcac16db486dcb61f"
+        },
+        {
+          "path": "java/ql/lib/ext/java.util.stream.model.json",
+          "sha256": "48ce53f1656ace01f124ff659d5ca5e1e47c71ab988c93bcbfbb5fab55232767"
+        },
+        {
+          "path": "java/ql/lib/ext/java.util.zip.model.json",
+          "sha256": "db69c9afcc0eaa4971626463ca5c77f4ba4fd983a91c46f50a5bed3abd73726e"
+        },
+        {
+          "path": "java/ql/lib/ext/javafx.scene.web.model.json",
+          "sha256": "45fc9d59629afc934ffa4969ae5169fd365c6809d9717dfe7d267e8641479689"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.activation.model.json",
+          "sha256": "579575d782518b55b9ddd18be236d21929c702662dde8f9c152c40532bb76a96"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.crypto.model.json",
+          "sha256": "f8ee3e370781d3368d17e47d46b1c210bd415813021fadd675a715a8b4c4358f"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.crypto.spec.model.json",
+          "sha256": "5411118e50b95a368a61a10058315e0c6ac793e9b4cd82f8fabc31f9d640a64d"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.faces.context.model.json",
+          "sha256": "34ea576119a1252e7d2b6182fee7a63c14072cbaf508ab16145042e39c1944fa"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.imageio.stream.model.json",
+          "sha256": "af0add4516317766514cae9bc1510e67f0218f3912a6775a23f1993858aba5fb"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.jms.model.json",
+          "sha256": "71e528ae4080731aaa0dace351f8bc220ad5d3552d4d3109c427f0745885359b"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.json.model.json",
+          "sha256": "8932d126e9704d57947d5906b39d392cbee2ab5f42b2234c4e4b62257a4be3c5"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.json.stream.model.json",
+          "sha256": "c2f67d265ee60ba17ad137e0e0d975c026c2fd067124d8b516d407e9b8660582"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.management.model.json",
+          "sha256": "cda424e077bb417595f7da7736f59394779b16fa57b676f26bda22e9428de489"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.management.remote.model.json",
+          "sha256": "43e3b4e6ded3c7c0bb6b5c8081c2d988437c6217f9b4184da48eff4425dd87e8"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.naming.directory.model.json",
+          "sha256": "0fa738e11e3c5aa250248aa5dd3d19c16f03b962f2232921a820f98bf4ab66b2"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.naming.model.json",
+          "sha256": "497d8d2ae082062ab91d3733575aed7a4eccb139ab80876e50ac80d482e8032c"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.net.ssl.model.json",
+          "sha256": "ae303e990f5196b93163ee619041489e239a5e29f36c81da0dbdd862724bf1bc"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.portlet.model.json",
+          "sha256": "e6f5e0c95a1e27cb6385e06cdcaf5176fbffe1ff6074466f6c36dc787a029f37"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.print.attribute.standard.model.json",
+          "sha256": "847d91c06d2e332cfc37502323fe9af2a1f8a07b67ce434cb8e18559581288ee"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.script.model.json",
+          "sha256": "30f14254e0a64c4adba2d84bc9c261650bc85ecaaf64522f388b4d3aacffcbb7"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.security.auth.callback.model.json",
+          "sha256": "c120af320466005a5138bfded6d376aa35c6c1acc605618fe59a250ed056c1b7"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.security.auth.kerberos.model.json",
+          "sha256": "6aa1287b074f08d90f7e4717d89971eeeff6599ffc38b0670554e91ad7d70c9d"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.servlet.http.model.json",
+          "sha256": "984a134cfeb1032d61fe10b5ad614d430fa5ef402480a6ba21a05686f927ee47"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.servlet.model.json",
+          "sha256": "209f5b47a62f4e45f0b339302f1142eb85f74d5b131533a54d727b660a23bcce"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.sql.model.json",
+          "sha256": "cbcf4a81a970cd8e7e7a5f3fcddc6fb1bcccbdd2a7302fe8c605a3d7f617549d"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.validation.model.json",
+          "sha256": "bdb9b1324a738183ac427469610f023489e6125384c6df0c3ab421579964c552"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.ws.rs.client.model.json",
+          "sha256": "247dce63d3a693f981335d20ca61ec041d8f04eb228bf1a96ab0c43d005b131d"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.ws.rs.container.model.json",
+          "sha256": "553fe6a3fb1a34f739aba11ff918bb11015a5e5420024b6fa79c9f87dfdb7aac"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.ws.rs.core.model.json",
+          "sha256": "e9755f3330d66d8972c58b35dfca48da50d21d378b57bac7d36eaea0197be650"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.xml.bind.attachment.model.json",
+          "sha256": "3bb7fef9b5e8c9528cd6f97526760c732cc5c8ea61d4a666c3a14ed5c75381e1"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.xml.transform.model.json",
+          "sha256": "dbf9ba2b1d166dc0c65512ff7a970173ebc53064d780f7c10a672e226539fdc8"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.xml.transform.sax.model.json",
+          "sha256": "5811f659a3fda97b6bd06bfdd4e45ef87e8489699cf76607d1c8db669524edfa"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.xml.transform.stream.model.json",
+          "sha256": "2b2fda4c894b35c84c2acfad1802406b2233bc87368eac01213a0c1bff9ab1b3"
+        },
+        {
+          "path": "java/ql/lib/ext/javax.xml.xpath.model.json",
+          "sha256": "5ed9cde3cae7f6cc6eaf8e986d3c9f037c1ee2cf0e03564c091c407bb9b3fb37"
+        },
+        {
+          "path": "java/ql/lib/ext/jodd.json.model.json",
+          "sha256": "e9506ad41aad99f13ae4c8cacea6c05dcaee3d7ae9573e0645f1c4c708024273"
+        },
+        {
+          "path": "java/ql/lib/ext/kotlin.collections.model.json",
+          "sha256": "794ea5d2e149ff2b5713ad93af0199c5a19e7e79557dc0969c2402183840c332"
+        },
+        {
+          "path": "java/ql/lib/ext/kotlin.io.model.json",
+          "sha256": "21ef72283201ae40d4070d41e797a78321b2b96a84e79425b03d400fe0b2f131"
+        },
+        {
+          "path": "java/ql/lib/ext/kotlin.jvm.internal.model.json",
+          "sha256": "2e4a6024a5b2e8d3e468dc423ced3c4ff915bf522d7a2682e8cb42d0eaa7ba68"
+        },
+        {
+          "path": "java/ql/lib/ext/kotlin.model.json",
+          "sha256": "29794e3f04c169fcbf086351b7dc68a7b538ee3e8e70a92d7aa8720df7ba378b"
+        },
+        {
+          "path": "java/ql/lib/ext/liquibase.database.jvm.model.json",
+          "sha256": "1f995a2e9959535cb64dbe0fc00a7a957f867e5e2bd0bc3df5637194d333ecf4"
+        },
+        {
+          "path": "java/ql/lib/ext/liquibase.statement.core.model.json",
+          "sha256": "827d80922930ab547f59411c6950f8f5996fb77b998b868de18240316fe94b65"
+        },
+        {
+          "path": "java/ql/lib/ext/net.lingala.zip4j.model.json",
+          "sha256": "da4fad670ec93c98abe883fe9a5dc4aac5ec27eacaaec0419511b04200722708"
+        },
+        {
+          "path": "java/ql/lib/ext/net.schmizz.sshj.model.json",
+          "sha256": "ee56dd8ed4c46f7f1d209d22b8bec5eb1e2430fad603d62593618466107784b4"
+        },
+        {
+          "path": "java/ql/lib/ext/net.sf.saxon.s9api.model.json",
+          "sha256": "e1d82e1d4fb8f91190d56cafee0f38d750ca78d7dfd963e104a9a2c41d822c9f"
+        },
+        {
+          "path": "java/ql/lib/ext/ognl.enhance.model.json",
+          "sha256": "c18216c6baa36c4b93fbb2d54a1afa00290514c3babc13447caffa89c46bf502"
+        },
+        {
+          "path": "java/ql/lib/ext/ognl.model.json",
+          "sha256": "86c8092b027448e7b74e29f54145e529f282a0031361601793c357c240f493b3"
+        },
+        {
+          "path": "java/ql/lib/ext/okhttp3.model.json",
+          "sha256": "1e59a1c4fe5b54f214902a05949fd575b96c78860878a4bc8283bbd8a625e486"
+        },
+        {
+          "path": "java/ql/lib/ext/org.antlr.runtime.model.json",
+          "sha256": "45511d9ece270ed6b6283f4f6799b6ce4c384a45083a142c48c6ea8a20bf75fb"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.codec.model.json",
+          "sha256": "5c06e15bd9668d3638f65acc21936d3edb7bc58092cc72406dfb9713e72abc55"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections.bag.model.json",
+          "sha256": "db392cdce715f4dff75f3f1409c8d4dae674f1b4522f43a31c74757fc68aa60c"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections.bidimap.model.json",
+          "sha256": "1ae100dc3573c38ff583ad93b1c9bdf3617583b833996557a7346417b6729d55"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections.collection.model.json",
+          "sha256": "0f6106d420e585e37681729aa86b6fb7f7a2212f21d6f9d0ccb984a3dbb766e6"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections.iterators.model.json",
+          "sha256": "b8bec0719de735e76aad5e68cd2c8c9ba27a27b71a03fa78d500cff37b51c5ac"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections.keyvalue.model.json",
+          "sha256": "c9001767460ee503173fa9d95b0ffd737b0978c301017ac6cffa76e123ca9df2"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections.list.model.json",
+          "sha256": "f473c4fd3730e3ba649989eb1735ee448a0b5607d19279ab5700a8057f18c74c"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections.map.model.json",
+          "sha256": "1f62ec77f0cd00d867fd0a8105b634ec931a49a4a7063fb6401198af2bec6802"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections.model.json",
+          "sha256": "d55a04349daef4eda603345c09fea39a8ddf0c986a6d08977369e4be5bc153e5"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections.multimap.model.json",
+          "sha256": "bb1f12b3f1f0e7b3ef1442b221ec9e35fc294493b08672bbc7b6e673bb0148a7"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections.multiset.model.json",
+          "sha256": "6ab7ec4b60ae9d49b3851c92d63fdd9986e947286d620d248b323fa404b4ccdf"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections.properties.model.json",
+          "sha256": "d5f3c74beb90d1e0de8cab82e1c1740c8516c58bdd6192936723c11e90c7132e"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections.queue.model.json",
+          "sha256": "42f3fd4ac0e926d336f5d8347ca442b282d295f3503850589abe5401e2376358"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections.set.model.json",
+          "sha256": "86853e83e0b13b6a52feb7c0eb7d22f167f118089c5fb4ac117af785c51aa285"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections.splitmap.model.json",
+          "sha256": "2c9e722b9bdb80d431bc34c3f53728c5bd30668e420ba968d9e8cf800e25f115"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections.trie.model.json",
+          "sha256": "eeece809940462ee6fd6e106c224cfad7a09e932cbd5f2939e533024574c0b13"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections4.bag.model.json",
+          "sha256": "de08cee3dbd6f2255aa845ed8482afe127ac3b652c401bec15b56806a2825d60"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections4.bidimap.model.json",
+          "sha256": "b7c31e2aaed78f79da91cffec5574c3f541896a6c08623b3d158752967c9dda7"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections4.collection.model.json",
+          "sha256": "ae97fe15094916e5286b95693e546a1df44e75b6972c1f6d9bb60c59ec53939c"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections4.iterators.model.json",
+          "sha256": "b0c9ef120abeac5a92de91279657a7d07a826fbc739138992e49ac81c1d7222c"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections4.keyvalue.model.json",
+          "sha256": "cca7fa591184c9b834d22e640864e4894a43b313cf66874ee6cfed7f4ee69677"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections4.list.model.json",
+          "sha256": "e430d9d211c5abed4777ca6246ba6b64bf52727a430fa7950212282cccabff0d"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections4.map.model.json",
+          "sha256": "b91048b976b95b913eece4a4405ddcf2b745c3e351f701b9e14fef84da36e005"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections4.model.json",
+          "sha256": "9b4f97b70936368d21168f459353086b8f3ee3b9322fe16ae9ba513b47e12a57"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections4.multimap.model.json",
+          "sha256": "068e07b5b4cb4b6bd92e302e3c006df53a00bf116c1352c30db58a5eb20bb7ed"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections4.multiset.model.json",
+          "sha256": "08ca9fff245d4565cf1e7cc989e13ba80eb0e40b6fd20f285ca3e940c816eac1"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections4.properties.model.json",
+          "sha256": "d6f830d78a7e13554c762208faff7b82b09e7198eb67150457565cf1eb06d1c1"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections4.queue.model.json",
+          "sha256": "a80f4cd26c43ebac5b4eafd10266fa6624f9f2356e69587ee6cec0d30110c3d0"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections4.set.model.json",
+          "sha256": "46e9e7ad651d4a31712fe102fd441aed567d0f6e3018fc466ff2459ab4de0e6b"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections4.splitmap.model.json",
+          "sha256": "6e704e42c7f879e55e8312979944d579e9a08a7a99f514328d49b9051ca73bdc"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.collections4.trie.model.json",
+          "sha256": "31584a3f443c606480df11e28280df867c94b5d9e8fc97d20ff6ebd6ceeec0c0"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.compress.archivers.tar.model.json",
+          "sha256": "27a3bdf1b3175d6144fb37826e50631013c496a5b122b8550fe4038e9d59c58b"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.exec.environment.model.json",
+          "sha256": "1385476427fa2fd9a084d53cbafb5d60c48381be32ec0130dec097a6f5bfab19"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.exec.launcher.model.json",
+          "sha256": "afde29190fee1fc74bf08270ae0ddfb58e5cabb988ecbf017370fa02cf8880f9"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.exec.model.json",
+          "sha256": "567e77855569d652fae823ffe3b48dad7bd6a7ff38df5718e662e21232f0a118"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.fileupload.model.json",
+          "sha256": "42bf0bd85224e95c72aaf66094a5aab945743815d47bfec56274d1decaeef6a8"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.fileupload.util.model.json",
+          "sha256": "840e0a1bd95089b8f9e94c5b5689ceec7faf1e5d352834d79999a8246a5cb0f4"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.httpclient.util.model.json",
+          "sha256": "edd02194a2bfd0fd57800128e6ccb2c6b64e7b0f773ed08d8b783d99409dc2ab"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.io.model.json",
+          "sha256": "28ebaf6ea5273d245ac0efec03ba5625391010407e3f74e930a38915fd88cdf0"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.jelly.model.json",
+          "sha256": "97f6f46d18ca194963fedaf44a304670a84cf714434ae403867e650a62a9f66c"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.jexl2.model.json",
+          "sha256": "4629b4a037fef5b6da92a02339ce9967dc78d79de54d63cd3e86ad3c8714040d"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.jexl3.model.json",
+          "sha256": "79091b26d802bade728d157c9af94bc922c8458ffddda8143d93ceba0fa2136b"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.lang.model.json",
+          "sha256": "aafd136ed8c837d212ea596ec83b112f1d2738f31e614e3553be92f90e82e9a7"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.lang3.builder.model.json",
+          "sha256": "3b10c2644ce6014a707785522c921c4208ac242b410c99231c8793cb3a989f1e"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.lang3.model.json",
+          "sha256": "df7672e99a940fa09f0c48c42e9a3d1419293bbb101b6d54af31af1ab9fc53d4"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.lang3.mutable.model.json",
+          "sha256": "6d6b225de9c82fa10df5625d02f9f4563d2c57ba7af3aa79d6c3bff9d7650330"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.lang3.text.model.json",
+          "sha256": "74b198222184838b6cf4306bf63170f9a8ad95a9d842fbd4587885decfe9b3ad"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.lang3.tuple.model.json",
+          "sha256": "e4f989f32cb645d94bf99225f847979af7c31092222669922e82a969b8d27130"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.logging.model.json",
+          "sha256": "163c4b8e3575de13cff742046295b80f272c4c61be847ab7dcb60afdccc544c4"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.net.ftp.model.json",
+          "sha256": "9277679a00a91a828f1b67decb1d2e8e6758d4965cb464fcd51a6323b0f51d94"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.net.model.json",
+          "sha256": "acc4daae24d001ad5785d874a1641d94c8ce8c01b0fc5459e0c0c55479163e7a"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.ognl.enhance.model.json",
+          "sha256": "9bc80d50b9dfdd2ff6427c83624cc2fbb813dfc1ecfc9ee0ab30492eaaba25b8"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.ognl.model.json",
+          "sha256": "4625b87d4d9953cad4077aa4bdae5b6bee7c10d6b19fc4344867650609d9d49e"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.text.lookup.model.json",
+          "sha256": "e489cee6cbb15481a6a923016aac3bbd88cf49bb69d5df011d0d6cf0b328ae64"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.commons.text.model.json",
+          "sha256": "1c2909bb665354e555f55eb9853f5916e639b1efc860e155df1ad0b44e026b86"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.cxf.catalog.model.json",
+          "sha256": "1ae475ac31f23c71fef61e91c5929c378de4290795e185d6f266cd9ca29da35c"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.cxf.common.classloader.model.json",
+          "sha256": "5dfa87f3a95c01100855b69f6956b29d548226359ea54fc63be98a899362240b"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.cxf.common.jaxb.model.json",
+          "sha256": "67d4f0348355281bb20e64d23c8a3f8dee010bf18029ad36a21e670bee30b19a"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.cxf.common.logging.model.json",
+          "sha256": "b9b60f11f897a20edc4d392f4f1f05647966cca1e2c759acd330c300f49bce22"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.cxf.configuration.jsse.model.json",
+          "sha256": "cd8d2e81843ab27389fa4b9c12c492ba6ced798ced4e02f12d450f7e0e0d0fa2"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.cxf.feature.transform.model.json",
+          "sha256": "23e7ecc10db360622626effade60d9293eb01b54f6085fd0ca3087574d8fe1bd"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.cxf.helpers.model.json",
+          "sha256": "1ba73de042d7c194c5f93b185348b80104e0c5062160ff58e1b1e0407631feb2"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.cxf.resource.model.json",
+          "sha256": "adfd545bccd4b1c9da9116a86815ad22973360b719ba174ce942c132f6b1304c"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.cxf.staxutils.model.json",
+          "sha256": "d34ee25608205f53af67e2a637909c71d71d88652f46612c938f48ad7d946283"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.cxf.tools.corba.utils.model.json",
+          "sha256": "13eb2c06809cfd82de33a497303c1961d019838d5c1b8bdebf057b86a9cbb943"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.cxf.tools.util.model.json",
+          "sha256": "a5a13dcc3e2ddd5ae5392a60a22ee10c52ef147f47d32197d21e05a15d2bde99"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.directory.ldap.client.api.model.json",
+          "sha256": "ed0e5ba423067f35ad5a7d6586da4aac93e8a3251f7c48edc1b37f6ab8c26310"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hadoop.fs.model.json",
+          "sha256": "b897d13143367eea7d9f30d56b560e27f96d57887d6e73a78edd14bb37fe605f"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hadoop.fs.s3a.model.json",
+          "sha256": "f0c05212c569e1d4c7c45fd3b6c7d875bdf8a01891810602666b87394328bdf8"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hadoop.hive.metastore.api.model.json",
+          "sha256": "9341aac4a30e51c6ac76610a1f24f8b2e36fb4242b16d7c78e546e8df79a205e"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hadoop.hive.metastore.model.json",
+          "sha256": "36d01acece7647e04761d90031c4e4097382b03f168f75126088b7c94e4a1d2d"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hadoop.hive.ql.exec.model.json",
+          "sha256": "847ff497d73a8a1ae4a9ed741abb1ad44655bf886515fd6c3f93caf97b013c3c"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hadoop.hive.ql.metadata.model.json",
+          "sha256": "8b1e330c750d48dd82484894e4804d039640c716db6425613eb3fd0b4231d813"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hc.client5.http.async.methods.model.json",
+          "sha256": "9d9afd4f1e5d1b63486ebd39f62c1209ce755118f1c3f90591e90d325f13954a"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hc.client5.http.classic.methods.model.json",
+          "sha256": "b1f7ed3895e68a02d686ea2352f02477dbde79a2d72afcdf3d3ea4de7e5cb652"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hc.client5.http.fluent.model.json",
+          "sha256": "2893c0697cbab28e3fb76945b4fa711de17f04822783f1eed1f5ab6c715819ed"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hc.client5.http.protocol.model.json",
+          "sha256": "4a9318209f2a0a83056fa9acb87f19f659a077e0480ba0defbde1f3e01abe90c"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hc.client5.http.utils.model.json",
+          "sha256": "8866b903ccfca7458e67f544c775528b16a092e83bf09726189a8891a5c5f75e"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hc.core5.benchmark.model.json",
+          "sha256": "98e6980fba5adb8fda56eebb8f8b34e6bac9654a3e3b62c8f89b215e8c55ccc4"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hc.core5.function.model.json",
+          "sha256": "0b18d6b158f3280da84e185c91fa54585f8ea99cc06e4deb0bd54b4b4b68eebc"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hc.core5.http.impl.bootstrap.model.json",
+          "sha256": "8c8b7e0a26b3d0c1ff080cbfeffe005a1e0e760b03b8809c68a99b8e2251c498"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hc.core5.http.io.entity.model.json",
+          "sha256": "1f1b35d12d7229241c1dc48a75e5761dca91fcf905f5f5938f176108d05fce4e"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hc.core5.http.io.model.json",
+          "sha256": "3871519d19d79b0fe0430b1c29ad0172a198e38b819c50b5daa85c7c24edd9c4"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hc.core5.http.io.support.model.json",
+          "sha256": "e772bfbef92ec3a60cdbff350ed5ebeafb7a2183e689117438124bbdf197e534"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hc.core5.http.message.model.json",
+          "sha256": "e84c1d6e6ab542a14c646f187b8fba3c51b09fcaa77e4f412da355d4276b2595"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hc.core5.http.model.json",
+          "sha256": "aa32cd8461de117d90b8e1bf95307c8c1b1e589554886fe8e134418a60ac333c"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hc.core5.http.nio.support.model.json",
+          "sha256": "a34fe749d646e9d9c10d03a2772cd44d0bb597a6489b17b81b56e58929a332de"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hc.core5.http.support.model.json",
+          "sha256": "5066718fc31421745ebc132ce04e9c2d0c8764acfda1b68247772175c06c215f"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hc.core5.net.model.json",
+          "sha256": "83cc1f513aefee23dc0e2646320a1f170152887635d1eba6544c6c478d45f934"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hc.core5.util.model.json",
+          "sha256": "41d59a9a566fc8dadabb033261cac84a67474253f785263b5b459bc6056c632e"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.hive.hcatalog.templeton.model.json",
+          "sha256": "a867de5863e6931942a3f1188f9031255ef67b1bdc27025268bd4a63cc3d6c29"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.http.client.fluent.model.json",
+          "sha256": "80c92d94283992902f64f5869bb102653d265bc2099842aee8db1593fc2cdd63"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.http.client.methods.model.json",
+          "sha256": "3c22b6c85f963eea72c5c3a4e5db567d06e9d24f03101f52e321c37a00e3c397"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.http.client.model.json",
+          "sha256": "ef9f72e3941c8d352b4074026c9e4d8223190e1fe6b1fedcb97427c03b66ba6a"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.http.client.utils.model.json",
+          "sha256": "044a44850bdcdfb859ada7e1801d28440638d251021a460042bb1db3460567a9"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.http.entity.model.json",
+          "sha256": "03d3469bf0fc3a08a5e16c4674d7699e0458110d71bccf754d4c689734581250"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.http.impl.client.model.json",
+          "sha256": "ab27a852593425fe0e7da51c177af72b8c6a23075ddcae82ea36d982b0884155"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.http.message.model.json",
+          "sha256": "a32a99eec6fffd7e3567a5ef3420b056e73e88bd1c96fc3a4abb113d706576e7"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.http.model.json",
+          "sha256": "b12045025a24d6c76faef5e8e8a22e39bbe8566490dc738c5afbde8d5d34a36f"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.http.params.model.json",
+          "sha256": "273932fd98ad1de134548b016327513ad2421ceea8d964a82864dbb530a03dc3"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.http.protocol.model.json",
+          "sha256": "da64899fb3a1b5b6ffe3d322e9cb7ceb44360d7788e41b7bb936d4e32c017c18"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.http.util.model.json",
+          "sha256": "6bf3d45fccfe58585b90cc2c88a879047d0023eda61ddb3144e7e5ef4b8b151c"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.ibatis.jdbc.model.json",
+          "sha256": "0a6492280c693516b31cc9140dbc9428c2bac3fd5e01fca9281a1ee976bd928f"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.ibatis.mapping.model.json",
+          "sha256": "a47040f62e018261700bbd5767d05689d4fa2627d4e90fc04b01b5b551049d37"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.log4j.model.json",
+          "sha256": "6d7254b31fa514e9b3fd6652eb489724a0dff17513745159b32bc65171763a72"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.logging.log4j.model.json",
+          "sha256": "b67a0a24b274e599e0b9ef19794b161d703c54aca375643a3da226b66c8f0bf2"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.shiro.authc.model.json",
+          "sha256": "36b3abec454d609bd178581b1938c51284ff9d877aa080b4df0727f06b4486f0"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.shiro.codec.model.json",
+          "sha256": "be8b75138f6c92cd59a82149bd28a4f018b818053300b258a1ce3585b7db5740"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.shiro.jndi.model.json",
+          "sha256": "6dc6de0c14ccf2b3b15e02e3f4f557dce9b30bf4aff3925be56df877dfc88470"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.shiro.mgt.model.json",
+          "sha256": "9e50be161647bb269f69830c40a9bb624ed2e8df1d6bf7c857617d3fc77cb66f"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.sshd.client.session.model.json",
+          "sha256": "2f7ffc558e20ec29709c819ff77ae8df184ac59fc0184398f145a282949efc42"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.struts2.dispatcher.model.json",
+          "sha256": "777bbaa5dab9f0dac1c3998908443e94c3bdeff5367a500b10964b376460caa3"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.struts2.interceptor.model.json",
+          "sha256": "e64a7c2480b42081df80abec11ccaaf390fd64a1fe1283686f5624d40f7b7c23"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.tools.ant.model.json",
+          "sha256": "0216b15ca11d75cd2bbae4bc1d80daa0da595576b9f2a559d2cc526e609caf2d"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.tools.ant.taskdefs.model.json",
+          "sha256": "2ccd6fd2917c6c3e3de6c967ce83eadfb86dc8a3d3f8aa2678c3b5735f46e660"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.tools.zip.model.json",
+          "sha256": "463aa5c240875b9df0c746fd8fa9bd1f8e387cade55dabd9e935747f13424553"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.velocity.app.model.json",
+          "sha256": "61107b328a1fc0de30f8771fefc8fcddd945a43d1276fd109a04a263a4db481a"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.velocity.runtime.model.json",
+          "sha256": "366807c646b856ff653b5b11c3fefba0b9a196d441d7424160372f69037dbe93"
+        },
+        {
+          "path": "java/ql/lib/ext/org.apache.velocity.runtime.resource.util.model.json",
+          "sha256": "eddb8e82142cc89babe066b086a2377298b6567a6ba824f5ca8c84d5ed77f19d"
+        },
+        {
+          "path": "java/ql/lib/ext/org.codehaus.cargo.container.installer.model.json",
+          "sha256": "4e89b384432bd62cfb6e9ec03faf89ce41845858fc7c1bdd98a50f381bff16fc"
+        },
+        {
+          "path": "java/ql/lib/ext/org.codehaus.groovy.control.model.json",
+          "sha256": "dece1ee182c8283c5a873644d626757ae57df5a0e7d33734b34d757bbfd122ab"
+        },
+        {
+          "path": "java/ql/lib/ext/org.dom4j.model.json",
+          "sha256": "d6b4a581e4732a2f679b7c589afdf2883f56ce2b3949989aae6eb41043f7f896"
+        },
+        {
+          "path": "java/ql/lib/ext/org.dom4j.tree.model.json",
+          "sha256": "a1bb5d2c92f4fef0cc0f113a6fc7368b90a351fbe908058a2e6650b0fec0d5b2"
+        },
+        {
+          "path": "java/ql/lib/ext/org.dom4j.util.model.json",
+          "sha256": "d7e5d903b45dc72b92dade031674c60cdb2fd26c3b8d638fda40d02f39b67449"
+        },
+        {
+          "path": "java/ql/lib/ext/org.eclipse.jetty.client.model.json",
+          "sha256": "fb0f302c85ebf474dc7f55bbb0e4c6c08e2ee18c0d79321cba3bb9dc0d407135"
+        },
+        {
+          "path": "java/ql/lib/ext/org.exolab.castor.xml.model.json",
+          "sha256": "f1964da70f5173d0fc7e591277dce51fbee963cb34b781b60a088475b6254c3d"
+        },
+        {
+          "path": "java/ql/lib/ext/org.fusesource.leveldbjni.model.json",
+          "sha256": "fa54b1e757b9490dc444fa414016db941f49489b2e58f516dcd80709b62ebb71"
+        },
+        {
+          "path": "java/ql/lib/ext/org.geogebra.web.full.main.model.json",
+          "sha256": "67519c2b15d4f4ea804f4147e51372c3f058860637c167ae186b9fd0dce8c389"
+        },
+        {
+          "path": "java/ql/lib/ext/org.gradle.api.file.model.json",
+          "sha256": "32831f04a1dc8f0c89ce032ac3803b85caa43389c1ae30a0883c5a3a4a996c8b"
+        },
+        {
+          "path": "java/ql/lib/ext/org.hibernate.model.json",
+          "sha256": "d539b4d7141f10886814d756b537790e071dee734a2eb11ac3b274b4735f3d2a"
+        },
+        {
+          "path": "java/ql/lib/ext/org.hibernate.query.model.json",
+          "sha256": "3f74c49370a55de0f9132bdd07f1236907c6bbe2f643a41c5d3b10d144f5a8e0"
+        },
+        {
+          "path": "java/ql/lib/ext/org.ho.yaml.model.json",
+          "sha256": "6ff73a278a9e36ca68419ade45e780e9975fd68ff8a51b96a7445c448dfc3291"
+        },
+        {
+          "path": "java/ql/lib/ext/org.influxdb.model.json",
+          "sha256": "64b326fc1503e589b212210ce1a49afd7862ddc670c3b9fba8ed1e876a100c3f"
+        },
+        {
+          "path": "java/ql/lib/ext/org.jabsorb.model.json",
+          "sha256": "c0c1576a35b532c13aaf0b6ad158c82827a69a95741e6679dc7e1cda97dee8ca"
+        },
+        {
+          "path": "java/ql/lib/ext/org.jboss.logging.model.json",
+          "sha256": "13cf2508b35d1f002187041d359005e52e4f613ebd1688718ce5b42ba38bba0a"
+        },
+        {
+          "path": "java/ql/lib/ext/org.jboss.vfs.model.json",
+          "sha256": "5a0e3569cb6c0abc3cdb7b87e0721f6c7fc0b08b452dc98253f950eb909f57ee"
+        },
+        {
+          "path": "java/ql/lib/ext/org.jdbi.v3.core.model.json",
+          "sha256": "0337c9d6b16b1422260a5cb9d07bcdafe89da225827094523e558c1b0c16818c"
+        },
+        {
+          "path": "java/ql/lib/ext/org.jooq.model.json",
+          "sha256": "33c5b07c7d8811ddb3d45d1a4c9fd80280ca037fe06f1b8431b67adb89e5bf51"
+        },
+        {
+          "path": "java/ql/lib/ext/org.json.model.json",
+          "sha256": "36ba3b4f2b7b350a09c6b6b7d823de0947e37dabc87e12224b5d77c753a90c78"
+        },
+        {
+          "path": "java/ql/lib/ext/org.keycloak.models.map.storage.model.json",
+          "sha256": "90828ea03d4412a815797fcde57eaeb2f8a7c02f7ebae65f46d815e54cd4ae75"
+        },
+        {
+          "path": "java/ql/lib/ext/org.kohsuke.stapler.bind.model.json",
+          "sha256": "d4fc8995ce1e5642ef46d4e8b1c88aff90a0ea18644cea92ec3c62bacaa0c782"
+        },
+        {
+          "path": "java/ql/lib/ext/org.kohsuke.stapler.framework.adjunct.model.json",
+          "sha256": "d3e124e937a565418388281750f4e3c60d2f410d6053b8da8ca86b9d547f2b59"
+        },
+        {
+          "path": "java/ql/lib/ext/org.kohsuke.stapler.framework.io.model.json",
+          "sha256": "3c112275106e37a690c9d9e13a0a68e39861779f971aebd2c476c682038b9316"
+        },
+        {
+          "path": "java/ql/lib/ext/org.kohsuke.stapler.json.model.json",
+          "sha256": "989416118da6fd7f02f68622a9a81101b6684a3882fb4fb9017d5a204e0baf5a"
+        },
+        {
+          "path": "java/ql/lib/ext/org.kohsuke.stapler.model.json",
+          "sha256": "9da94b0aa2a57104fa0e7d1871f4d3aa143d6b529079a2fd46819679ffb7c2a8"
+        },
+        {
+          "path": "java/ql/lib/ext/org.lastaflute.web.model.json",
+          "sha256": "71f9418c0306e693b0fcf2c1329175f0703eb25d4b24f7f5ec31bc6421031da5"
+        },
+        {
+          "path": "java/ql/lib/ext/org.lastaflute.web.ruts.multipart.model.json",
+          "sha256": "870c5c75da8cf865bf74a52e99bfa8b9092f78dae42e120df8bab2d56689bcdd"
+        },
+        {
+          "path": "java/ql/lib/ext/org.mvel2.compiler.model.json",
+          "sha256": "484b0bb3fd54e23b050c5f4d862c733309b548c360f31c8cc7febe7d77e68df6"
+        },
+        {
+          "path": "java/ql/lib/ext/org.mvel2.jsr223.model.json",
+          "sha256": "d3d6ac94c37b9958fdb46d8c22c27fbaf796cda0d6d47d88734e4f5d06b68571"
+        },
+        {
+          "path": "java/ql/lib/ext/org.mvel2.model.json",
+          "sha256": "76bfe4551a82a4d09b61b5f041de595a4452a2f0db84e28e6c750404a2859468"
+        },
+        {
+          "path": "java/ql/lib/ext/org.mvel2.templates.model.json",
+          "sha256": "60f9965a2b4d2f5d0bc34a5f931ec7721d802b4e2ff82d8e022ebce54c83a344"
+        },
+        {
+          "path": "java/ql/lib/ext/org.openjdk.jmh.runner.options.model.json",
+          "sha256": "3155feea4c548695ae718fc79c95347fda65db8aa406578682e71acd43d6fd83"
+        },
+        {
+          "path": "java/ql/lib/ext/org.owasp.encoder.model.json",
+          "sha256": "6b092537a055585d4cbbfe0f99feec3cf140da3c24172a4ff75f93d41265c795"
+        },
+        {
+          "path": "java/ql/lib/ext/org.owasp.esapi.model.json",
+          "sha256": "9ddf0925e4009df838c3ce8fe5455adcbe7e313eb779b1f43f2b2a2e29f21233"
+        },
+        {
+          "path": "java/ql/lib/ext/org.pac4j.jwt.config.encryption.model.json",
+          "sha256": "86fd289d8cab0277b0e2f8e8aab808e4b211feeb7d8ccfc254d55e64cab65c39"
+        },
+        {
+          "path": "java/ql/lib/ext/org.pac4j.jwt.config.signature.model.json",
+          "sha256": "985c5e36db42f4b61cd00596e31acbfa8eede3b91b24c1459b9f0638609c69fa"
+        },
+        {
+          "path": "java/ql/lib/ext/org.scijava.log.model.json",
+          "sha256": "4fa8acea39e6ad661ca20cea8f118f28be801ae66dbcda0b779d6975061df61e"
+        },
+        {
+          "path": "java/ql/lib/ext/org.slf4j.model.json",
+          "sha256": "89e1ac8f5ba96010290eb81779c98840e6ae01699cee9ed6635ce2cef8b8c981"
+        },
+        {
+          "path": "java/ql/lib/ext/org.slf4j.spi.model.json",
+          "sha256": "b4ad9e55ad010b1dcdeb4b02152203694efc524a7734c8ffeb775c386a9358f3"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.beans.model.json",
+          "sha256": "e8bb0357f25e9162bf2bc5b2a167ad004b49e981e08f9a806552bfce49c0ff08"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.boot.jdbc.model.json",
+          "sha256": "f96ed0949852e5ef810668d7f515d5d17fdd079b521b020fcc3ba4d0f9420c69"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.cache.model.json",
+          "sha256": "07a0ea543212198f869b750e5c5d6fe439fb8ed89e12d41c8db36896b45818a3"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.context.model.json",
+          "sha256": "77842b2a74b0931bfed8b4a02530fc98e1102fa7dcad901aab96f1d5f3c9aa6d"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.core.io.model.json",
+          "sha256": "8a5e11dab82935ab96de979237fa8ad9e11618e31e800e446d3887b699a2e1ad"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.data.repository.model.json",
+          "sha256": "5337c7c164a2a47cf3d39e259356dd8a23acc5503e3ad7abd1b0c29eabe8617b"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.http.model.json",
+          "sha256": "bc3433d11b52a375ecdda2a52965bc66254d6b46f11776848f138b9a4f37ae73"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.jdbc.core.model.json",
+          "sha256": "c0d36738cf38666e3dee3a329c893fbb5669853268c94d71d240d8e95807ce79"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.jdbc.core.namedparam.model.json",
+          "sha256": "fc6656fcaa8001f5127f59547251c8bd2bb16279c736358a532a7f495d89f5e6"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.jdbc.datasource.model.json",
+          "sha256": "d652d128a5384277bf8a6f2f28d7f913d89dda20a4f5b10b6ac526cb79196c12"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.jdbc.object.model.json",
+          "sha256": "c837186dd6756f862e6f2b462bb3eb44e105712644929356bee3eb98664fc80c"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.jndi.model.json",
+          "sha256": "46a82554c8051e29c4d746e388cbc2eed9b1a0392e6dc273085450504ca5aef5"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.ldap.core.model.json",
+          "sha256": "69caffc9ac22b67be41edf6034e10b5919fce55143ee9d38bf7a7839fedc1735"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.ldap.model.json",
+          "sha256": "f9d37e687886d188739c7b63185687d96335125e282a77da16f588984f3a00c6"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.r2dbc.core.model.json",
+          "sha256": "d1aa3cee75ff8a826502e7ccb612732e5c714f3703df830d969a6ea163ca6050"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.security.core.userdetails.model.json",
+          "sha256": "2fc644e4e2607d5968fe094ec8a537c9dffe5f140a0ba5cfd5332459ec77ca96"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.security.web.savedrequest.model.json",
+          "sha256": "f6e36c3d8bbc598f12e182e853a53c62e2ba78870093c674bbf8e64f635f9ce1"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.ui.model.json",
+          "sha256": "6e2e9d08095497d06714d19d9f09819118f8a884a45d845a97ab99e717fc143c"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.util.model.json",
+          "sha256": "38feff46f91649c4e49fe31e139be96b722a626afff8c727b78fdee54b8f3ff9"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.validation.model.json",
+          "sha256": "5840312cd9cecc957b9473d4bf54101aede54d9832d578608843d20833a24252"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.web.client.model.json",
+          "sha256": "36ac7d2ff7665db65c0c84dcbdb79af9b99175f8096b39d76287c84a717c4220"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.web.context.request.model.json",
+          "sha256": "cadd6bdf6e09b40f23c495789622d1747eacdd37c675bd69c12e3860e545b679"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.web.multipart.model.json",
+          "sha256": "fd4c3c368f6e13b7100876759245ae6bec43ac29b889d3abb2fb630841a9ec18"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.web.portlet.model.json",
+          "sha256": "9931c3a2a479361eb2b0f43f24eeacc655a5f8c7a912c6661b0c21460609f931"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.web.reactive.function.client.model.json",
+          "sha256": "df08c30743ca691a00ce238ecd61e0101ea086d3ed62054c4db7a416085cc169"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.web.servlet.model.json",
+          "sha256": "030efd6ca0ac8a5e0d1e8204c87e9500163ae4ca1f5d3ced48e7ae3a8f4e9015"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.web.socket.model.json",
+          "sha256": "b9af22e1f9d0919ec28d03a1cbd34898134916b6b9240c8335e0788543cef333"
+        },
+        {
+          "path": "java/ql/lib/ext/org.springframework.web.util.model.json",
+          "sha256": "e37a7d93de6fa455382abce19790ef1791edb9985c1aed0a7945038aaa9643d0"
+        },
+        {
+          "path": "java/ql/lib/ext/org.thymeleaf.model.json",
+          "sha256": "a94c2dce2ae0299b4f6d013991fd0decfb0a12becace51f68dd0ce25b8a67b79"
+        },
+        {
+          "path": "java/ql/lib/ext/org.xml.sax.model.json",
+          "sha256": "9cd24c025326b3b769450e0f8267155397b23e602422c4a0d4969d22ffc22caf"
+        },
+        {
+          "path": "java/ql/lib/ext/org.xmlpull.v1.model.json",
+          "sha256": "dc36d1da278610f063c583ce3e911bdfddeeb9ba6d2abc24cbe5d32682ec15de"
+        },
+        {
+          "path": "java/ql/lib/ext/org.yaml.snakeyaml.model.json",
+          "sha256": "4166a9b43d4ba7535b0e237bc38b30ecc9add5cf1e95ca4b5f74434f7dcb605d"
+        },
+        {
+          "path": "java/ql/lib/ext/play.libs.ws.model.json",
+          "sha256": "33a2c1618e9964d91f701b0f6492782e315156a2125f1862acdc6e2a434b7fc5"
+        },
+        {
+          "path": "java/ql/lib/ext/play.mvc.model.json",
+          "sha256": "74607d20849d1200f0a6951cea455c78ff53126ff9ae4722823fc2f6c20a219d"
+        },
+        {
+          "path": "java/ql/lib/ext/ratpack.core.form.model.json",
+          "sha256": "38621cf420b8fe596dccbfb87ca22a6fac97c81131e3d9973e0300a46af6abc0"
+        },
+        {
+          "path": "java/ql/lib/ext/ratpack.core.handling.model.json",
+          "sha256": "904cca034cf1cfa83b23e7f89d4a85f79c2a51938a08517eef46f99789799368"
+        },
+        {
+          "path": "java/ql/lib/ext/ratpack.core.http.model.json",
+          "sha256": "c950760911e4434b73659b67cebaa9c4a010988632fd9f7c51b27a454bb3b32c"
+        },
+        {
+          "path": "java/ql/lib/ext/ratpack.exec.model.json",
+          "sha256": "d6f08d0fe1d9f5fc7eed667a526d574f1701ff92692a0a79adc412fdf389f973"
+        },
+        {
+          "path": "java/ql/lib/ext/ratpack.form.model.json",
+          "sha256": "b0b86c29bffcff87a134e0b26200aba25b94910661bb11b556ec2c9de99eab23"
+        },
+        {
+          "path": "java/ql/lib/ext/ratpack.func.model.json",
+          "sha256": "3aba4dbffa0966946e002705ec05f574e6ce7485affb05328384e27022dae459"
+        },
+        {
+          "path": "java/ql/lib/ext/ratpack.handling.model.json",
+          "sha256": "3193fcb0c6ddd5a21e9275a5046d9fb3ca652d634cae837a5221e34f0ba46c00"
+        },
+        {
+          "path": "java/ql/lib/ext/ratpack.http.model.json",
+          "sha256": "879a84e41b9ccd21e01fd67f9c1a7574b00637bba32978c5d0b9d093c8b42aee"
+        },
+        {
+          "path": "java/ql/lib/ext/ratpack.util.model.json",
+          "sha256": "2d1b8c351adc2324f1751d5462aa543bf2a42e8e2632e3ce8d5aabed0eda8f98"
+        },
+        {
+          "path": "java/ql/lib/ext/reactor.core.publisher.model.json",
+          "sha256": "3ea2e6d9d23815ac22faaa1fc8cc8d95fd0cc9aeec6a5236524f3d2c0645beff"
+        },
+        {
+          "path": "java/ql/lib/ext/retrofit2.model.json",
+          "sha256": "2ebd822cfe49764455b845f10a37d0285da879a735b6147e3e573d3847ace1a2"
+        },
+        {
+          "path": "java/ql/lib/ext/software.amazon.awssdk.transfer.s3.model.model.json",
+          "sha256": "c66232a54c96cb5cd2094bd09e295fa8357a38ec1d62b58a62402f0ec2e83b22"
+        },
+        {
+          "path": "java/ql/lib/ext/struts2.model.json",
+          "sha256": "d6996fa0d2f77c54105929083b3f1d34db77652ccc3f9ce4014a27052616d46e"
+        },
+        {
+          "path": "java/ql/lib/ext/sun.jvmstat.perfdata.monitor.protocol.local.model.json",
+          "sha256": "c433b0bcf1f6a44f155175c2d6a73efc1e3a6ecdf25b1bd61226136c13b3ee4a"
+        },
+        {
+          "path": "java/ql/lib/ext/sun.jvmstat.perfdata.monitor.protocol.rmi.model.json",
+          "sha256": "4b08461f4c88e2c079276002b4bef8c9e1bdff7435a678abd68ffa7af62afffd"
+        },
+        {
+          "path": "java/ql/lib/ext/sun.misc.model.json",
+          "sha256": "a7ea5aa15cc7a1241672116d5c016cda1b1ca5d0a4ce01692301831ffbd67f11"
+        },
+        {
+          "path": "java/ql/lib/ext/sun.net.ftp.model.json",
+          "sha256": "9805ddf9453242adb092d43ac415808095af6af37bce9ce8dada8c0967fa618e"
+        },
+        {
+          "path": "java/ql/lib/ext/sun.net.www.protocol.http.model.json",
+          "sha256": "ae7632bcb587e9bc21a292e791d6a625dd4ef98230d4d3c4fd1c28bf0d801214"
+        },
+        {
+          "path": "java/ql/lib/ext/sun.security.acl.model.json",
+          "sha256": "19e20197b91e5f525ecbf30e6749e1dc8b3cccc02b577175416d4977404d5104"
+        },
+        {
+          "path": "java/ql/lib/ext/sun.security.jgss.krb5.model.json",
+          "sha256": "fcd9155248a3c2f3c866af3f4c35c056048149849ff9f220dcbd68c92dbe816a"
+        },
+        {
+          "path": "java/ql/lib/ext/sun.security.krb5.model.json",
+          "sha256": "e142e461cd327adcabb55387ca0edac27d0682f6d18c6159920034dfc74949c6"
+        },
+        {
+          "path": "java/ql/lib/ext/sun.security.pkcs.model.json",
+          "sha256": "9cb2b245fe28da2f9f894845da6266bdd1bd167df69337e60d6875270e2be6a7"
+        },
+        {
+          "path": "java/ql/lib/ext/sun.security.pkcs11.model.json",
+          "sha256": "c14ef08dbbdb45e11620bafa76dc3b3a4f57858726307a14c9470767e6da9261"
+        },
+        {
+          "path": "java/ql/lib/ext/sun.security.provider.model.json",
+          "sha256": "26ad1fa9fd5f4c318f1ba0a48854952cfc4217ca2a599f59c9ee37d7b8800201"
+        },
+        {
+          "path": "java/ql/lib/ext/sun.security.ssl.model.json",
+          "sha256": "5a52cee2645dbc3f652c454cda2ef68a21edd76efb7f15f7eadeeb6feab6e4b6"
+        },
+        {
+          "path": "java/ql/lib/ext/sun.security.x509.model.json",
+          "sha256": "547bce4497305cbed40eb171e2b658b3ab8ea47997e98dd09f5eac9dd78c9817"
+        },
+        {
+          "path": "java/ql/lib/ext/sun.tools.jconsole.model.json",
+          "sha256": "e696f95cc25286cc3f3e59dccdac9ec14d5a352c15aa4ad618a69f17181d072a"
+        }
+      ],
+      "licenses": [
+        {
+          "path": "LICENSE",
+          "sha256": "66056d06b874e3eb6a22f5fff297e1676a23dc43e8c8b81279c1ef33a6a270df",
+          "detected": "MIT"
+        }
+      ]
+    },
+    {
+      "id": "taie",
+      "repository": "https://github.com/pascal-lab/Tai-e",
+      "branch": "master",
+      "commit": "407994d1efae8d31d844791057bb071b43693438",
+      "license": "LGPL-3.0-only",
+      "expectedLicense": "Apache-2.0",
+      "licenseStatus": "mismatch",
+      "distribution": "default",
+      "roots": [
+        "src/main/resources/commonly-used-taint-config"
+      ],
+      "files": [
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/android/sql-injection/ContentProvider.yml",
+          "sha256": "2d24ef5bc4346528ae95378d63a1e9055dddf796cc6a871465875ee2c07bd5d5"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/android/sql-injection/DatabaseUtils.yml",
+          "sha256": "16d118d707f85b6636d581d2eb5373910c019ad5a1955b1aaa3b2ee746ab505e"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/android/sql-injection/SQLiteDatabase.yml",
+          "sha256": "f4b676ad418fa08981373d3c5ef7a3db0e16c3b67fd565fa7b868856aebb1fd6"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/android/sql-injection/SQLiteQueryBuilder.yml",
+          "sha256": "8cd419752761514993f4bb7079f20f67c4a28664e7993b58143041326e73c323"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/apache-Xalan/xpath-injection/xpath.yml",
+          "sha256": "b50841629f1ea2a177b4a0bc23cd94e9dcf80b96ead68c664794a1b64732f0f8"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/apache-log4j/log4j_1x/crlf/Category.yml",
+          "sha256": "e3827ad8bf2533205a50a5ae8f61f8c64e28f2164dabfcf130d3ce9f54333ce1"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/apache-log4j/log4j_1x/crlf/Logger.yml",
+          "sha256": "31819508b5ea48668d23e247f3c7af87b61828882923fd88cf716ed3bf6a9de9"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/apache-log4j/log4j_2/crlf/Logger.yml",
+          "sha256": "0ed94eb11e97df0bf2f6aab5f982db5cd22221d31b320f910937e81d760bd4d5"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/apache-santuario-xml-security/xpath/xpath.yml",
+          "sha256": "962e32fdd260de1fa597da506daa9480079ec9b5eb5aad51a290bb43f3ff4b93"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/apache-struts/file-disclosure/struts-file-disclosure.yml",
+          "sha256": "d2cca057d064050eeb2a0e5c6fed20bdef5832f595f6bda1ba73cbcafd1c2aa3"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/apache-struts/ognl-injection/OgnlUtil.yml",
+          "sha256": "df9ef058023bdea34e1c0c148a04945c215cd6e57f352f78a2f5b8768ae674e3"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/apache-struts/ognl-injection/TextParseUtil.yml",
+          "sha256": "79b2b1cc74d4b0463a09170d8cc2298f40a1bc0ec1df892c8aa95b02f96dfc45"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/apache-struts/ognl-injection/reflection-relative.yml",
+          "sha256": "e6a9facf2335ca2082d61bfbc33edb15f2ee6409c3cbe4f08b4141f60f40af2a"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/apache-struts/other/other.yml",
+          "sha256": "4fb92baa8635b2c91604b120262d150a3b8df0c46e4f3f556d1ce514ff4270be"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/apache-turbine/sql-injection/sql-turbine.yml",
+          "sha256": "419d03316b37fe5f802aa88d8c63b869322b4f6374693b74a2afe93d105b9e62"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/apahce-commons/beanutils2/attribute-injection/beans.yml",
+          "sha256": "7cfe05f8053da3a2ef87f2164959863f8373ab90529463644b3d8eefacdb4117"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/apahce-commons/logging/crlf/crlf-logs.yml",
+          "sha256": "89cc9a2a72b10dc8f04689bd87417a90d71559427db3b9aaa0794c662e930ff1"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/java/crlf/crlf-logs.yml",
+          "sha256": "4a8275eea85b158984f6aea278edc2990b52cec5b7f571eb544ca021311d8393"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/java/path-traversal/path-traversal.yml",
+          "sha256": "78128c29edd4100046ef45ceb92d536996fa1222283e189405d6105e97f56c26"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/java/rce/command.yml",
+          "sha256": "69b392ad250922511e9ce522f1fcbb35ddb05193d63546d61acd9392f1392c0e"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/java/xpath-injection/xpath.yml",
+          "sha256": "816c808dd017f0a4315fc263bd573bd914a2683692202b4ca31db5b262107b0f"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/java/xss/formatter.yml",
+          "sha256": "b00bc4d98de34f6677f28536e5b5f43b6fe699546d69db07b992851f6cc6db13"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/java/xss/output.yml",
+          "sha256": "9994d6cfe930a6e7f73bd3a6ca4d71c3e7ae94fd99d45d54f2260347512cf735"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/javax/ldap-injection/ldap.yml",
+          "sha256": "38f3363373008b9314a5435d6eb4f2bd92d886cd25ccffa276dee19f63ca1b76"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/javax/other/el.yml",
+          "sha256": "23bedc6af486eccca1daff7b5d4b6c4d34ae4ce3b1db31cd94d0a846065c3d86"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/javax/other/response-splitting.yml",
+          "sha256": "0247de12c2500de81aa40021349bfc6125444a7a133649c4f8ddcd9a15853d86"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/javax/other/script-engine.yml",
+          "sha256": "2c4fadfe1af67c16f4da0bb2bdde363e0e2cb30f5be4707afe572d66bec29c74"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/javax/other/smtp.yml",
+          "sha256": "da8bed7bc7d8c983f52012fe80b774b26cba5a6670356f3753988320c5aca733"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/javax/other/trust-boundary-violation.yml",
+          "sha256": "8253d3c7cf041b5f64b7856b87ad44c4d9a49b45543374aa37029563aac55e19"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/javax/other/xslt.yml",
+          "sha256": "1b485c933e0ab4ede38ab973735db6796d3469df4d3837e12dd1fead4ac38a04"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/javax/xss/output.yml",
+          "sha256": "36b6a17bf850a101c4a2b9331172c58705449e0864783bcb72f0fde7c68db843"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/javax/xss/request-dispatcher.yml",
+          "sha256": "aba4f2f100780f0e8e02916684091205713ab923114963c1a2dc07af658c63a8"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/slf4j/crlf/crlf-logs.yml",
+          "sha256": "8caadeda20d30c505854af80db2d10442577d568b1871c97540534553e6bbfa1"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/spring-framework/beans/beans.yml",
+          "sha256": "89431f24ef204b617bdd0a2cc34098a11742cd38262414c85afab61ee5c3f546"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/spring-framework/file-disclosure/spring-file-disclosure.yml",
+          "sha256": "e2e63e2e8a3117cde6b89b98de50c4c5f4db713164b632ae60195e6c878adca4"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/spring-framework/ldap-injection/ldap.yml",
+          "sha256": "701b423cb88904e0760e55544a2af67da569198a9a8cfb443bfc09289e46248c"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/spring-framework/spel-inejction/spring-expression.yml",
+          "sha256": "6a0c4d6e642a9cd58565ef9a2c248cfb1dbd3b1abb66c6b6df3afe7f3105a474"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/spring-framework/sql-injection/sql-spring.yml",
+          "sha256": "695caae8d18dc7cd8f0e83b4cea7b18a1c0120c7a9723ba8fe6cb77a95ce92cc"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/sink/injection/tinylog/crlf/crlf-logs.yml",
+          "sha256": "93f80081baac07932f5f19afe67255631f0b2ced36dd58ab847411d9fa3daa27"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/source/injection/apache-struts2/struts2.yml",
+          "sha256": "75620cc44b7c858b528a8b4a6282707707fb77cd76a08abbe6e7c32c991d60e9"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/source/injection/apache-wicket/wicket.yml",
+          "sha256": "3527a9cd3ba5dc95211e79312ea3a30b06d9eb075a5886ccbd43698e13db60e4"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/source/injection/dropwizard/dropwizard-jersey/dropwizard-jersey.yml",
+          "sha256": "80507a1b635444c2b2cf09844b90862a05acae608db4598745a2e3e3330b1635"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/source/injection/dropwizard/dropwizard-servlets/dropwizard-servlet.yml",
+          "sha256": "151a799b2fc67abaac48a8ae468557975237635e60638de14fb3cdc4c0c9386b"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/source/injection/java/java-awt.yml",
+          "sha256": "d9cc00afb5f6a8319b85b54aae838ba2803308734028cd6bdc048bc83f243603"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/source/injection/java/java-io.yml",
+          "sha256": "6c75d35fc81bce00294d995120df45f607721a33a3043081bd98a373b1ebed54"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/source/injection/java/java-net.yml",
+          "sha256": "4ba7ace535e9168a7f62cac69e67ddc94ecccdd9a88237be30fa04409482873f"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/source/injection/java/java-util-Scanner.yml",
+          "sha256": "3293fc265812c6849c91b13eac0ecd5e5e696788a5e1245fc2452e0b30bec889"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/source/injection/javax/javax-portlet/PortletRequest.yml",
+          "sha256": "07d1291cac9705b8752c0f92afb1943a347983d57351d0e533d21bb45c08415a"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/source/injection/javax/javax-portlet/portlet-other.yml",
+          "sha256": "f6754d67752282c88a51cbf7108bf797d3be96a6498e2dcab8076ce488b09fc4"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/source/injection/javax/javax-servlet/Cookie.yml",
+          "sha256": "29f719f7bd384fb6892c92dd11db4cbb47368ae928f189516f63a87886bb4dc7"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/source/injection/javax/javax-servlet/HttpServletRequestWrapper.yml",
+          "sha256": "91293039927e006422149034dabfbcf8f1f3b1cec9218d5cfd84e1e5dd839232"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/source/injection/javax/javax-servlet/ServletRequestWrapper.yml",
+          "sha256": "c7aae4c2b0808fdb7501c36fc1552a0f632513ff304561e1c3f0bd7c2fd57d32"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/source/injection/javax/javax-swing/swing.yml",
+          "sha256": "a365b07ffd3441e577a1c500f2a874f940cddb3d312faaa45d7c7406d74d5fd5"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/source/injection/jetty/jetty-http/jetty-http.yml",
+          "sha256": "4c25b79d9b0ff0d156484fb14af5dc4196d4495902dd6e2ffd980ef08e9463f9"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/source/injection/jetty/jetty-server/jetty-server.yml",
+          "sha256": "3b1eb70ab3f36683f9732b3f5f170067f4721713c71ab04643b97f1fb42089e6"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/source/injection/jetty/jetty-session/jetty-session.yml",
+          "sha256": "0cb4681dae3541ed8c979546e9d4eff27f0be788316dfbdd6872f5c276533a06"
+        },
+        {
+          "path": "src/main/resources/commonly-used-taint-config/source/injection/sonarqube/sonarqube-ws/sonarqube-ws.yml",
+          "sha256": "ffd1e3606ac83a3ca6f93317cf4e56f8865228d65fa4e25b4d61ad5258ffa7da"
+        }
+      ],
+      "licenses": [
+        {
+          "path": "COPYING",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+          "detected": "GPL-3.0-only"
+        },
+        {
+          "path": "COPYING.LESSER",
+          "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118",
+          "detected": "LGPL-3.0-only"
+        }
+      ]
+    },
+    {
+      "id": "fsb",
+      "repository": "https://github.com/find-sec-bugs/find-sec-bugs",
+      "branch": "master",
+      "commit": "aa1293a6339a04ddf954670fc550847d1bcd83be",
+      "license": "LGPL-3.0-only",
+      "expectedLicense": "LGPL-3.0-only",
+      "licenseStatus": "verified",
+      "distribution": "local",
+      "roots": [
+        "findsecbugs-plugin/src/main/resources/injection-sinks",
+        "findsecbugs-plugin/src/main/java"
+      ],
+      "files": [
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/BCELUtil.java",
+          "sha256": "732696795e88816aa311a51bae3f492881f652a276bfc0add2ec173139d3011e"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/DangerousPermissionCombination.java",
+          "sha256": "df8188c69bfd7242a5edf40b3e62d48917a1b52559a270d1d4cab9d20d47610e"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/ExternalConfigurationControlDetector.java",
+          "sha256": "23c8fc1b17770c70351a178687be358c2c918753967384506c4908918ae8ba93"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/FindSecBugsGlobalConfig.java",
+          "sha256": "0e6deb8248214bef61a9656a9472d98e05780a9b196efe9f75b242c04a2da8b5"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/HttpResponseSplittingDetector.java",
+          "sha256": "9f38475599beb643791175dc0e9d73fe15d3f5a5cde66c1ae04c777577a717fb"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/ImproperHandlingUnicodeDetector.java",
+          "sha256": "c5fa7940d23eba28ef5bddc97c362d8883771618167ccff6c7c3d7cf5df54319"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/ModificationAfterValidationDetector.java",
+          "sha256": "10e2ca970832e720429e02e509b177b24408167620e67667f9e8061adc85700f"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/NormalizationAfterValidationDetector.java",
+          "sha256": "5029b41295806d759cad0b218b42e6219cfbb05387303b99fe0f99aaa7bfcddf"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/PermissiveCORSDetector.java",
+          "sha256": "e94b6dc98257598e9ebef1dfb55da0cfa2648e6e9c2fe116114175c2741b51dc"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/PredictableRandomDetector.java",
+          "sha256": "c7277a891a872ffaf3e3f63abdc63470262753c731e9d76b4272283113eb8e0e"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/ReDosDetector.java",
+          "sha256": "c4505c0f90492f19f198d504982c17015047c6872e30a135d2980cbc9e0b417a"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/RedosAnnotationDetector.java",
+          "sha256": "b7152e265873e6589b2419fc6888458adf141dab4d2a59d877e88c1001687903"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/RegexRedosAnalyzer.java",
+          "sha256": "40b8e837c65e6b3c04a0e2f7bb69d0d3a8df161287172b0e19ece47982567e7d"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/StrutsValidatorFormDetector.java",
+          "sha256": "1cd1478b9e0ab5e08d866271f1df65f72906e0d95c3247e5b46a9aad67e37132"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/WeakFilenameUtilsMethodDetector.java",
+          "sha256": "351ec102747777bb6e3d48e3f67b8e601e5b83b6d5e1c6644a395995448b174e"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/android/BroadcastDetector.java",
+          "sha256": "65e5b2bcaf6fa34ad852b8029aaeb77f6038480419322a883c0f25783574483e"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/android/ExternalFileAccessDetector.java",
+          "sha256": "7aeef424bc39b0b283799a10a4dcbd6dd6d101ab7df5efc79057e4ae2380cf3d"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/android/GeolocationDetector.java",
+          "sha256": "b0fa8c2054660263cadcc81bbf8e1e9070ae8276e058e4c4b7e85d22ef812ab1"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/android/WebViewJavascriptEnabledDetector.java",
+          "sha256": "ca3d3c04cc08fcb73a0670ad893d446eed150212b4fa09dbec058e25a06c9820"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/android/WebViewJavascriptInterfaceDetector.java",
+          "sha256": "df6920b1011f222ee42dc163dfdf53558814810e9389b865630af31b61790e70"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/android/WorldWritableDetector.java",
+          "sha256": "fe90c36f2b9bb1633353ba0e1e83d3d6e0cc709b3d82a7c409823e5f9f412c00"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/common/ByteCode.java",
+          "sha256": "967e9cdf94cb67e5dae720c1da9d64fcb158d132b4b4eb6d0233e7675f02e046"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/common/InterfaceUtils.java",
+          "sha256": "3b735348ee90f3ed8bdd814e975449ad39985de1b0d1de8c76d1b6f65c16ad5b"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/common/JspUtils.java",
+          "sha256": "d1e24db4739a3da1f413a5a5e719c0d19bba6b3ce4e6a292eb906f65854ea556"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/common/StackUtils.java",
+          "sha256": "fe4d8be456a42bd38019e261d1fa0beba4a071f26d3eb3bb2edfde5f83d30b39"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/common/TaintUtil.java",
+          "sha256": "ae50fbf074849e1b796e8f6fb75998d86af071a82794b6b95334fa875f23caa9"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/common/matcher/InstructionDSL.java",
+          "sha256": "c5d910f33f84fdf6deef75b9bf3bd50e6659d8c51fa5705e873ece96b95c2fb1"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/common/matcher/InvokeMatcherBuilder.java",
+          "sha256": "04d31822b2974b90d3fb2fa0d70f602a0aa29a1e6a6227affedbce4420017de5"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/cookie/CookieFlagsDetector.java",
+          "sha256": "613f9727a4a52aff1c6bb3cd5db98185cba1329515255065efff70b6396606c3"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/cookie/CookieReadDetector.java",
+          "sha256": "689c7ce13e668d3d25f027c0ee46a5051943f998b60eda3d614bbfef35cef346"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/cookie/PersistentCookieDetector.java",
+          "sha256": "7e77cdf502ca08269a96145d03e2005a2f3b0e3d2ae29a7a1e3f3ff369583739"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/cookie/UrlRewritingDetector.java",
+          "sha256": "4cbb6839eba55d0c29422c09d83ca7e6329fc9bae114381e73637e6f047e1503"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/crypto/BadHexadecimalConversionDetector.java",
+          "sha256": "95754329d11ccddb67c64e0c3161660edf91ea68651d2ed5e86509671b43a50d"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/crypto/CipherWithNoIntegrityDetector.java",
+          "sha256": "a797d9fde90d27251622d469c9eef26e936a2fd3705b483c4833524cd893d966"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/crypto/CustomMessageDigestDetector.java",
+          "sha256": "16e1c821485b1790daa1a7d1a881751977701e3e9b5aac1582d8883f96da9b6c"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/crypto/ErrorMessageExposureDetector.java",
+          "sha256": "d8a561afc14d23565bcd826af5804d8ce240fcbe1de729314aa71aee9100f33d"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/crypto/EsapiEncryptorDetector.java",
+          "sha256": "e105fb37adfd7b5fd2cf88e30f0f4bd599965ec23006c5342ff0fcd133527806"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/crypto/HazelcastSymmetricEncryptionDetector.java",
+          "sha256": "deeb3e9bfde5b9cbdd7c82c76984f34e93ab7e2c63fd18b0f7eead622985638c"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/crypto/InsecureSmtpSslDetector.java",
+          "sha256": "fe2561d4fac406a1ae501cb3f5dd8ba07b677e3447ade6730ac24f42f375f996"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/crypto/InsufficientKeySizeBlowfishDetector.java",
+          "sha256": "195c55231c9ac806dd2d8c8b4215cba707b15ec73c4753ecca10c2082b923faf"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/crypto/InsufficientKeySizeRsaDetector.java",
+          "sha256": "f016aacdb2503984bd21a47dc6043b319a54304d52bb008485c6987266541bbb"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/crypto/NullCipherDetector.java",
+          "sha256": "86a32c061a7d5db9cb5f444bd730028a960669e0140f163d66d3a9b7dc75174c"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/crypto/StaticIvDetector.java",
+          "sha256": "23047bd312becb3d7af013f3d790e477e36deb1a3931f30568ade0f0769e8274"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/crypto/UnencryptedServerSocketDetector.java",
+          "sha256": "888ad5297043804ebf9d9f542b14584d5621ac33e2475908409f33b90282c3e7"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/crypto/UnencryptedSocketDetector.java",
+          "sha256": "2247119ea6550e1e18a8a895475f8c93e61606722108efa1a4906f32ca08fb26"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/crypto/WeakMessageDigestDetector.java",
+          "sha256": "a1ef4db5b88e1b6c0ddd1dc9c91e08fd28dbaf99820c862cb308eb48d496005d"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/crypto/WeakTLSDetector.java",
+          "sha256": "7429ca262d680ae54e27d19d88168a23f646e91d2a00b4159923ef961d5d721f"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/crypto/WeakTrustManagerDetector.java",
+          "sha256": "9dcb84151cf842434e73895805e7cfed7e57f52855f90995331a8624cbc93a42"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/crypto/cipher/CipherDetector.java",
+          "sha256": "f40e5b0cf5d1427d156173d907f88cf8c8ce9085abd4870fef2e0f47f18fb923"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/crypto/cipher/DesUsageDetector.java",
+          "sha256": "fe7aab45f71748a382ac9a087deb45beb74590ff825b17e4e356eaa41f86761a"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/crypto/cipher/RsaNoPaddingDetector.java",
+          "sha256": "bf3fba36504b86e20492eb4235c7b89720d35017343358c826060916e9a0c887"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/crypto/cipher/TDesUsageDetector.java",
+          "sha256": "530592bca08551dd15e14b73cdb83ff457e81405586bba5a6ae8e617bf567a2d"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/csrf/SpringCsrfProtectionDisabledDetector.java",
+          "sha256": "610eded77f7a183d3acbf2a94460005e1761a17492ae537aafed479dda18cdc9"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/csrf/SpringCsrfUnrestrictedRequestMappingDetector.java",
+          "sha256": "01dd5a5d88b2fa1ba18ca79f466df8b8a6f5eaecaacbb7c958892ff295297909"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/endpoint/JaxRsEndpointDetector.java",
+          "sha256": "fb9bbf12db975cd3d62bb4e593d3057f64d6397167e1517383cf3ae7ffb91385"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/endpoint/JaxWsEndpointDetector.java",
+          "sha256": "a2e56764e5f97d8e0cbe32b6db78f296dc7e3049cfb57b66f268f4563dbe9f71"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/endpoint/ServletEndpointDetector.java",
+          "sha256": "6524137de7559c38a727457600457c4711d26452861bd0c38eb93a796904ac2a"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/endpoint/SpringMvcEndpointDetector.java",
+          "sha256": "b595a7915f52c5684a243b9f395d21457a007eb4728f50b92e65125f625e0db8"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/endpoint/Struts1EndpointDetector.java",
+          "sha256": "f1c00acf251a201e545b211253179cf18a2b1f11a45012cea92bcb14745f81e6"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/endpoint/Struts2EndpointDetector.java",
+          "sha256": "96b58f7faf3dab89c7a4f686901b8c6e6cd31285a2a770c87d882a097b17bcd1"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/endpoint/TapestryEndpointDetector.java",
+          "sha256": "edcbc7a825360793bc583ac8705d6703130141bf2bb3c66b9da8c00342ef2055"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/endpoint/WicketEndpointDetector.java",
+          "sha256": "c42c49dec3160c89ad5684a3eb02d72e0da533a205679abd162c0099e7f38796"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/file/FileUploadFilenameDetector.java",
+          "sha256": "7db873114878f7b22b89fc2868ee2a389ae70172a9379652631ae63fc1d33344"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/file/OverlyPermissiveFilePermissionDetector.java",
+          "sha256": "8973f7f94be95ce7739fa8545d65dea07e87edcfded0b3645eafb7e056e6f747"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/file/PathTraversalDetector.java",
+          "sha256": "d3700e21f9d37ca3ba8e65521a288bb3cd824ad68fbcaf95ce1f2b225f50e119"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/file/SuspiciousCommandDetector.java",
+          "sha256": "a8bc55da9168c9faa114734945a11d22adc2bfee3624c6a7ef57b4dcb2bcb921"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/groovy/GroovyShellDetector.java",
+          "sha256": "1872002ada4de7ab94b8d2b8b0da8e74da69533ab7d21f996f017e83fc6a0cfe"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/AbstractInjectionDetector.java",
+          "sha256": "b04b21984e49efecd2f0f85932453e68ce68cb871e11609865800f5612d340d8"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/AbstractTaintDetector.java",
+          "sha256": "6252dc168f66ad270148ec0e2643adc34529e70790321301615a15664b471500"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/BasicInjectionDetector.java",
+          "sha256": "117e8f602a72b5ded72d3cc2459aac1f7b2bbbf1b961e9c624d58fc588c38137"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/ClassMethodSignature.java",
+          "sha256": "4a69df68901154338f83c8d79247ba5b91b6a02b1b11f022c672a2f304b154d8"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/InjectionPoint.java",
+          "sha256": "84263a8e4d5455303667c7a7c301e732d0bff22656dab7424fa32e94dcbc7ea7"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/InjectionSink.java",
+          "sha256": "9b7028d1e641f9dc5df805f753dd17ee82db823cb360a88d5f9d7a9e8f7d81d4"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/InjectionSource.java",
+          "sha256": "ffec2cbe559f152c4127aa362aa7579ce8c8c0fed6d92cd5bf266b03826e0615"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/LegacyInjectionDetector.java",
+          "sha256": "1f57ee93dd0818925e0f1036796650b3cb8d18cb4d3a9b72868aa3a725ce730c"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/MethodAndSink.java",
+          "sha256": "30add16fe83c96190a5ef0f72ae94ccf32c1ed4f380fa656f57b26fb5ac88be9"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/SinksLoader.java",
+          "sha256": "6cb2b301ad570c791752cf4aa91b85d7e1154ef1432dbf16b5b7a39f1ae05e81"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/aws/AwsQueryInjectionDetector.java",
+          "sha256": "f44fbd6cb06ada5db85ae538d62a459fd3738c933aa9ba26bd00d4d78726a73d"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/beans/BeanInjectionDetector.java",
+          "sha256": "9e610186d89f5abb35ffcafc8b06eece23257635501aaa72ec3cd0b38c57e1ad"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/command/CommandInjectionDetector.java",
+          "sha256": "ef0dd064820b2d56bb7a799c3d9cdce1d5d6d5db082aafd6839d7c789f9982e4"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/crlf/CrlfLogInjectionDetector.java",
+          "sha256": "c8ee8def3ad31970384080fd8c88d1e1fe24993f1b7b3a1bcbc16ecca35a48f1"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/custom/CustomInjectionDetector.java",
+          "sha256": "423130ce23a80d67f92688b374f874257acb6a3e3f2fb1b7b33241b55aabaf21"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/fileDisclosure/FileDisclosureDetector.java",
+          "sha256": "ad527da9b1bfbbd4ad42b58b9730ccd0796bc1059edb87a24b0b348d04994e8e"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/formatter/FormatStringManipulationDetector.java",
+          "sha256": "227193f027ded271f318e84128120683a77616b25f71c37967ef907c75dbe26a"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/http/HttpParameterPollutionDetector.java",
+          "sha256": "49053d66a3356e6bf9315fa55aaa919ab7aff8584747e70a66d7ae644f332251"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/ldap/LdapInjectionDetector.java",
+          "sha256": "7cb907d71157780d631982fc96a8bf5ce2a0a28da20d8c56ff5bfb8a4171f291"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/redirect/RedirectionSource.java",
+          "sha256": "995fd747bb7f9531d86c737f07f89bb8b8d8e5e9dca8bee595c65244bdf6c5ce"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/redirect/UnvalidatedRedirectDetector.java",
+          "sha256": "d913d883158ea81452ebc105e4a9e3b18ae6afd266fc3df2183167bc4ba0863a"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/script/OgnlInjectionDetector.java",
+          "sha256": "61d96737be3b5aed1deadaa4f185c23c25797c26f41ae04784ef87a5ff17b894"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/script/ScriptInjectionDetector.java",
+          "sha256": "8f3b99e8d3d987d232a64ea3e74634c86528589d013b0e27286a4935b8d459ea"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/script/SpelViewDetector.java",
+          "sha256": "55d6b3464c7a7322b8277fec9865bb2c4c4537f0d2cc3397a34a0a564c77b2d1"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/smtp/SmtpHeaderInjectionDetector.java",
+          "sha256": "7de939d9099be4ca0adc549cf11b942b92b2a64f269cab37f65e70f13cbfd3cf"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/sql/AndroidSqlInjectionDetector.java",
+          "sha256": "67fed5fadc7e2c3e62b9976084d8226eaf75fdb5fe9eda5a07847142dd76c492"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/sql/SqlInjectionDetector.java",
+          "sha256": "3d6a5422a4fdf45b29a8b4dd5c9898c2be847cf03d259847da97c600ed1abed5"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/ssrf/SSRFDetector.java",
+          "sha256": "d630f4fbc1a5c7eeea83724f3365daa29d2c3d0252869543bc69aaa1396dfde4"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/trust/TrustBoundaryViolationAttributeDetector.java",
+          "sha256": "a715652d88e42d5181a4edfb3f05fbb8d2ad34d7350de45bd0a1cb33a9b12e40"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/trust/TrustBoundaryViolationValueDetector.java",
+          "sha256": "3e96247e125b1b5f28922c297d150cd4e1e43f64536cf450dc47df3905584049"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/trust/package-info.java",
+          "sha256": "a0be27b5451521afc5f97ae765602843765235f81f67c660cf9f7cffdd29a182"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/injection/xml/XmlInjectionDetector.java",
+          "sha256": "1bf18f34edea1c7b39f74acd97de1efd1718391e273c78bf456d76c7154d3824"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/jsp/JspIncludeDetector.java",
+          "sha256": "c5e4dbd83c2c2444a3afd4a42ca05bba1165f53d725bf442260ccec2fd5793a1"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/jsp/JspSpringEvalDetector.java",
+          "sha256": "84076ce25eb331784913d9211ee44e760aca0e1f50930d7148aec3201ee98ca1"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/jsp/JstlOutDetector.java",
+          "sha256": "2c4698c29184a12c17fdd9d1e823bdb3b4471420cc2300fae3600470b0eb0a22"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/jsp/XslTransformJspDetector.java",
+          "sha256": "c2c5c05dda9530520a32ef563d4ac1595894f99b8e96c8c62245e2d684255599"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/kotlin/KotlinHardcodePasswordInMapDetector.java",
+          "sha256": "58da25c75ad703f59c1736cd4b6b5f031c822ec61e61b5530a579a03196b437f"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/kotlin/KotlinHardcodedPasswordEqualsDetector.java",
+          "sha256": "4f10727ae5b6ced19b2b61b7fcc07f8eba579deb80c3cf34c5f8d57fa008b9fb"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/ldap/AnonymousLdapDetector.java",
+          "sha256": "f38427ced3f511fbbe3f30060e5c6d511cd4b96f04795511bba10ae74c4feebe"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/ldap/LdapEntryPoisoningDetector.java",
+          "sha256": "58b13fb241204530cea751c523b5756cb6c3cf9cf4135490b9a8277f657d7d35"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/password/AbstractHardcodePasswordInMapDetector.java",
+          "sha256": "c9e8a077f0fdadaf19482c9e89e58165bd1a92ff4bbc9a153d45769516af259b"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/password/AbstractHardcodedPasswordEqualsDetector.java",
+          "sha256": "99db097efd6d76ca8bbcb86df17d3d319cae46cda3811f89dcbbe77ab7a99abc"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/password/ConstantPasswordDetector.java",
+          "sha256": "ed84e9e6a8620f88685220442d8781d7347b28485fb1e0b9cc86cbd220bd074f"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/password/GoogleApiKeyDetector.java",
+          "sha256": "1c8642eb989f5c7d81b02c1f92c4510d206c19f9ca3e81ec3bd17a33df9b0ce2"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/password/HardcodePasswordInMapDetector.java",
+          "sha256": "8dcd8f82b8df2bf72d41a5b79dff5c9c1a247d5c0eedf2a30371318746952252"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/password/HardcodedPasswordEqualsDetector.java",
+          "sha256": "033d97b7e94b872d89d8dcce7b007e212902f3bd40e03d46b127ff0f43e5cdbd"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/password/HashUnsafeEqualsDetector.java",
+          "sha256": "e6d33527951fb71867e64e64c01f901207f4237b46984d38523ea310c595bb11"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/password/IntuitiveHardcodePasswordDetector.java",
+          "sha256": "f9a01459b74a146fc5880739c07ccba9ad401572032ec6d05b5fb764dedc071c"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/password/JschPasswordDetector.java",
+          "sha256": "9f16f02f4adf5a1f62ea373a2b2dbd9bef973109caa6e04829586431b335fddb"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/saml/SamlIgnoreCommentsDetector.java",
+          "sha256": "e0790fe8dc6c892a48ce7d081f63481b969926fa16bfb68f4fe227f495ed8308"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/scala/PlayUnvalidatedRedirectDetector.java",
+          "sha256": "20a14b9de92eb26cfbeb4e2a9040895e06d51ff9baa836ade075d914eb6cb89a"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/scala/ScalaSensitiveDataExposureDetector.java",
+          "sha256": "fcfd4fc5e41e9d79d3090e4f7b2bb75cfc9e9bfc5f9962428ffc955471eb20c8"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/scala/SslDisablerDetector.java",
+          "sha256": "08f2f359dc714884671de7829656d9e46ea2487802ddadef8d2b38fbfce89499"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/scala/XssMvcApiDetector.java",
+          "sha256": "ed99d5e46743200cc5864f954c92a726af31d315716615722952df041f7fa678"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/scala/XssTwirlDetector.java",
+          "sha256": "09234cc9e2a081b44c12a173f40bfedc8e37beb9898521bd4595bea9476fed2d"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/serial/DeserializationGadgetDetector.java",
+          "sha256": "a822bee429f6c8efda044a1017aec7c8cf21fce31907a6afef18a779842fae1f"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/serial/ObjectDeserializationDetector.java",
+          "sha256": "28a2db8017fad1fac193695ff1281459f7fce422b344c070d3880beefd99f848"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/serial/UnsafeJacksonDeserializationDetector.java",
+          "sha256": "2a5c337589af722b5d4ff6b34e1a74713bf967bc45c8f8f140d37069da33e17a"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/spring/CorsRegistryCORSDetector.java",
+          "sha256": "99b5995b324a51d53569993ce9b795576ecf0e221baf00f58fa36d0ace669329"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/spring/SignatureParserWithGeneric.java",
+          "sha256": "75faa69f8b27777310254ec1893263e31cd964857164125cc8403038e98a734e"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/spring/SpringEntityLeakDetector.java",
+          "sha256": "5cab7d0e0564c96038bb24fd9a722a606e93322052066ba158a55618730a8a5a"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/spring/SpringUnvalidatedRedirectDetector.java",
+          "sha256": "db2039f5c1dc1ea6f5eebefd6ebcf6ba1ceff88454332e2e5ec93d7b0d9bc935"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/taintanalysis/EngineRegistrar.java",
+          "sha256": "d13cd65edf219d11057fbdc423960850ab62528d8bbc15ddb33b96295639bc46"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/taintanalysis/InvalidStateException.java",
+          "sha256": "c7e45cdd4deb94a356bdff20d51bdbc6edb82569af7a704cc5797d34674c46ec"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/taintanalysis/Taint.java",
+          "sha256": "529d154a3236bdb94cbd7c25b01c4f15d5c8ee60e2d03bef29e7f40d396c7e9d"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/taintanalysis/TaintAnalysis.java",
+          "sha256": "618935cb10141b06296e023af1eba4b9c42c617e2d720195e172ac0bfb19a376"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/taintanalysis/TaintClassConfig.java",
+          "sha256": "72f9b3671679ead4ac941c384e14aa408106f5e910868243920aea2a8014ab6a"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/taintanalysis/TaintConfig.java",
+          "sha256": "c2d5017a694e7ea80f2daced3e83c3c4d0cec4239fff9d7506c301f94d340e0d"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/taintanalysis/TaintConfigLoader.java",
+          "sha256": "0f8e1ccbecfc209280144352eae10ee75218cd9e95dc2c31109f99b9549bccf2"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/taintanalysis/TaintDataflow.java",
+          "sha256": "af22fc550aa6b4247e0b4e474afba64d10e00a313f089319cb94f7956dcfeefe"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/taintanalysis/TaintDataflowEngine.java",
+          "sha256": "fd9c5ef99ee0a78e460a47d7c5653232892baa086da8cadf06f5df60dbc6af43"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/taintanalysis/TaintFieldConfig.java",
+          "sha256": "c92615738a0e0798e2ef9f5aafecfa6040727e889250738b8611c0ef5109fed2"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/taintanalysis/TaintFrame.java",
+          "sha256": "971cf342f7ecb8e10bbcf59151904137fa2b298137add83b33d829f43b1debb4"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/taintanalysis/TaintFrameAdditionalVisitor.java",
+          "sha256": "12f86d5695ab4bdc82f07235da65e3411f79d131f8a1ffa67d80c6936ae7ef6e"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/taintanalysis/TaintFrameModelingVisitor.java",
+          "sha256": "8b41b38ec32bca20717d3ac1d02cd972b3fb7c38a0c8b9549b6060eb22e9e46e"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/taintanalysis/TaintMethodConfig.java",
+          "sha256": "736513a95dced1ced8810d7491f34bd9ffbe616235604edb3ddb40d3cda26942"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/taintanalysis/TaintMethodConfigWithArgumentsAndLocation.java",
+          "sha256": "0ebbcd71bd9a1fe9693f57d285ecd4a0b2f44d4f75094b91663fed02376d23f6"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/taintanalysis/TaintTypeConfig.java",
+          "sha256": "3b744015ccfb312e91dcd06a178af1f7e10f5a77e36ec2c3205d386efe9bbc9b"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/taintanalysis/data/TaintLocation.java",
+          "sha256": "bc83a2583d1dc68904503c27b243b08dcea457783ea81cb65b6a60aa604e2038"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/taintanalysis/data/UnknownSource.java",
+          "sha256": "7429a26b00db4470a2c468eee0ea04ac596254d40160dd132885fd15b2d13621"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/taintanalysis/data/UnknownSourceType.java",
+          "sha256": "6a0230a747353909a2cc85ccd5d20ffa72ca92bd8a0a86dbb78d648548a553c4"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/taintanalysis/extra/JstlExpressionWhiteLister.java",
+          "sha256": "5da052903a44b5e30d6af441561685e59ea682f8d0be144f3b12372956003ab1"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/taintanalysis/extra/PotentialValueTracker.java",
+          "sha256": "a86a74b8b320810732666adf027952d3dd6efe348bb3b900dd6a0b9e31b43d3e"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/template/FreemarkerDetector.java",
+          "sha256": "d5f0e3d5e4f2086ca4d5a87005d968f5de97c55bb8b014a09dacf55de5f4ebbe"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/template/PebbleDetector.java",
+          "sha256": "75b2af2f50235e0dce9661cb8b66f75a988bd70880b1806aa33d79e0cc68f226"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/template/VelocityDetector.java",
+          "sha256": "56923665d442a828c28c171ab2aea530f2d86f844089e31da3d36a13a38e857d"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/wicket/WicketXssComponentDetector.java",
+          "sha256": "37794fbb39c66d56b5ce729d4fa0a510c39ae0207bd12ddcf67e8e66d4eb6881"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/xml/EnabledExtensionsInApacheXmlRpcDetector.java",
+          "sha256": "6f1e909b37c3c3f543dc52b33895b922660e11bb2c5de2ef05ab14689d4a4358"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/xml/SchemaFactoryDetector.java",
+          "sha256": "2fbb87a259459f2a3cf6735f9580d7370e1796802788c7642dfdf6325adaf441"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/xml/StdXmlTransformDetector.java",
+          "sha256": "12ffc31665de0255ccc0985ddc1e81ad515e8a03b6bc2acfd00c25b77a4f76a6"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/xml/TransformerFactoryDetector.java",
+          "sha256": "abf89cdb40f46374d1ed595f2fd942587024facb78866085e17540b60dab2ab5"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/xml/ValidatorDetector.java",
+          "sha256": "63c4f28b13a0fd587d3c4f9c2bab5187e36e4f35a4bb02532659aedfd23e951d"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/xml/XmlDecoderDetector.java",
+          "sha256": "a0106960bc3395e3b1392b57d7254938d8c69e22fad3c1735854323672f449f5"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/xml/XmlStreamReaderDetector.java",
+          "sha256": "a31a91cb8541473d455dd99545a1f1d9cf31eaccdb626d889e6e0958fd7f61c4"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/xml/XxeDetector.java",
+          "sha256": "e0afed08bcbffd082815fe2ede551ff2e0be8f1f25f00f33377f4180bd42acb7"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/xpath/XPathInjectionDetector.java",
+          "sha256": "cd160491aa66fa3a40656a99ee3fdc6dc43c2ee793be641ffc17c31f15d02103"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/xpath/package-info.java",
+          "sha256": "44e89c67798fcc5f0eb9228e0805c9630789da71c0bae99ee65472b7b83bcc17"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/xss/XSSRequestWrapperDetector.java",
+          "sha256": "8d1e19332e128e0c04fe36ca3ad844b0686718c095822bd643c160a9eb097110"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/xss/XssJspDetector.java",
+          "sha256": "f24b7c43899d96572141234bfb95f6bfa6247e01c18e1b7129ad5d9949f949cb"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/java/com/h3xstream/findsecbugs/xss/XssServletDetector.java",
+          "sha256": "ebcc53bf39c4af21ab4e387d867a77976ed4fd1ac756ecddc0466ca7365ebadf"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/aws.txt",
+          "sha256": "da34ebba385e2ed9c3333f70d0cbae3a919c4dab89d386c2f8d708c102c17bce"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/beans.txt",
+          "sha256": "940658b0292220773c021d01f4f5ee87d0f8592075f098b07cf8c05bfb76532b"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/command-scala.txt",
+          "sha256": "76796c8dd1f03a2eadfc1ba57b2e358c7328a22b90fb6e8903d0ccf0701f6997"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/command.txt",
+          "sha256": "40ac1f41453a7e8a9548acf6b58fdb53256173012a3f71b5029123b9ac23b948"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/crlf-logs.txt",
+          "sha256": "b894b51b449ffe2480325d088be8541838f996884f223505f2da00dc262b1b89"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/el.txt",
+          "sha256": "afc0129b98be406a4dade7c0f932ace8dc86d22b4d1f6836d96d2e80c06af3a0"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/formatter.txt",
+          "sha256": "068e814ac4d69ac8ce6e72543d05fed4b090a4aa16af6b5a064dff149fc64490"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/http-parameter-pollution.txt",
+          "sha256": "02f247afa43ff938d1987c939c9a0c27c7ff0e6358f10192449906a8644c8d5e"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/kotlin-path-traversal-in.txt",
+          "sha256": "8cf63ec7ea3cb66a34a5abb95f5921e1ca28f994281f3a6a27e46879114a1b5f"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/ldap.txt",
+          "sha256": "d12628395d2b71b670f20b936d75f23db93725f4e5ae94ff3e0e12aa2ce647b9"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/path-traversal-in.txt",
+          "sha256": "c011d41cc12da6d9f803af5784d9c7f1915eb6e1bc2e2d45261027be773914f6"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/path-traversal-out.txt",
+          "sha256": "aad67a744535a45a355927dfa5aaa98a1e99b73b1912d5966233b5c037e4402e"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/requestdispatcher-file-disclosure.txt",
+          "sha256": "86d6002b46394b132b6db3ed9af4a5117d761635100be32d0be48abde3a8f43e"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/response-splitting.txt",
+          "sha256": "34ed0a58d8e21284e0ca743904467769e44b40b71d6c5a2ad995e4e7c9315403"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/scala-path-traversal-in.txt",
+          "sha256": "2dac319597923b6d3123fc1575883862929a28bde5bd9bb06065ea40ea9dc925"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/scala-path-traversal-out.txt",
+          "sha256": "0051d5e38178d5803f17c23fe8722f89332b8f2b838e2465f471d3d645029528"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/scala-play-ssrf.txt",
+          "sha256": "20322fd50d4dcb28c1ff6caf64e44edc9056125533ef2d98380f7359ec2035da"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/script-engine.txt",
+          "sha256": "f0b6cada4c71454a6b9ae0697a37f904adf588500bfa05e17fb4f8d352947efb"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/seam-el.txt",
+          "sha256": "525c2b397d8ad3cbf50d3b78d1f4f58133705f164f3d53d663688687f6dc136a"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/sensitive-data-exposure-scala.txt",
+          "sha256": "9f017e21abe381ade5e5ebe48d528a3c901f59845e7ce337dfe45a9237cac8aa"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/smtp.txt",
+          "sha256": "1843c69300c021382d25591d181f741933850ee7f9a07889957f2e03d229f357"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/spel.txt",
+          "sha256": "01ca01e4fcdaf1c6e018337899464ddce89d96d9d9a6c6db1e5f1b8b1bb53856"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/spring-file-disclosure.txt",
+          "sha256": "6e0079a199cfa9cc3ceeca27848f18a75a282f12c7c45f389f09d0cd61c4ca6a"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/sql-android.txt",
+          "sha256": "ffbd8b2182dec33d9a1fceb06379f3a2f2f4ac867a8dd9c9f2961302479aaf5d"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/sql-hibernate.txt",
+          "sha256": "3739cc4a96d9cd2cd3af7f64680dfd8375dcf264f3c1a94aebac07af29336e53"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/sql-jdbc.txt",
+          "sha256": "416e6251c46945432704271881d27bacaac9a8df688ca14d5a6e492be5d5eb77"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/sql-jdo.txt",
+          "sha256": "e4142d6f43266ac59f821475c5ecef30d792e7bb7444bd6addc59cc90fb3cf3f"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/sql-jpa.txt",
+          "sha256": "4564e0f91c81e1ffedce55290f4deb2a061365e213ee0777599baa6f5c85ae23"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/sql-scala-anorm.txt",
+          "sha256": "97fdf89e17b3991ee6b59719876e77e384ea75b166b48ef96a0421af727190c6"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/sql-scala-slick.txt",
+          "sha256": "dee114a1917860f91bcfe02aa09f4611f3771fb8d6670ba58383d0f38f09a555"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/sql-spring.txt",
+          "sha256": "565a22309f3373f5e6464d059d361b50f2fc0627772b98a0653f3918aeb8a17d"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/sql-turbine.txt",
+          "sha256": "4abd5a13e42e5f0aa7c492bc8aee8ecf293b1c9df97d68d3dbd75d7190a14ff0"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/sql-vertx-sql-client.txt",
+          "sha256": "5ef6efb07ffeadd2b50ec05d905954705e27e4d120793b5aefdcc1981da0a64f"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/struts-file-disclosure.txt",
+          "sha256": "88cd3692519c55cf2acf64b736cc348680e6e98c3a94204080dfb99b363b3613"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/struts2.txt",
+          "sha256": "79ec2134da1b8f43a16ccab46bb11a90faffda46376e688f1524071061c19e8d"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/trust-boundary-violation-attribute.txt",
+          "sha256": "30d230128c161b175aed50bb71f24ef536db0db991e84bc1280115d46e85721a"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/trust-boundary-violation-value.txt",
+          "sha256": "99a11f64ba9496109f308e2d59fa037c896fe44693ac7859424983dda67d2663"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/urlconnection-ssrf.txt",
+          "sha256": "e8d3bbda58caac09bb0ab2e9f0bf67d53d7c35299cf0bee199effdadae7f9d2f"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/xpath-apache.txt",
+          "sha256": "87d70ce2596dd00fde34c9afc90e26837b94c39dc633a4085a03a410be8b3abe"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/xpath-javax.txt",
+          "sha256": "3381aab68e0d7edaad16d6ef711c7b0b6769a3bdfe1b00e51ac787c27ad93140"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/xslt.txt",
+          "sha256": "40884ad9c5e450b0c5fb461fac91dc261f719fa9d8e0a1fb021932909184ea1d"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/xss-jsp.txt",
+          "sha256": "7ec538d890c88c128c4d98dff7abd68cec1e10522da188bc3dea4cc05b1dcf98"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/xss-scala-mvc-api.txt",
+          "sha256": "f9fe37e3559777d4f8cf9361e808ea0a20325fcf33b339d3c2579ba1aefe06c7"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/xss-scala-twirl.txt",
+          "sha256": "27bcd402fc38725bc865eb766835e3e12e4c133ccc3cbaf8ac78b04017512135"
+        },
+        {
+          "path": "findsecbugs-plugin/src/main/resources/injection-sinks/xss-servlet.txt",
+          "sha256": "89bbf424f31158bf1dcd5d81530822c67feb5804b4dde85f5d4ac062a95a867e"
+        }
+      ],
+      "licenses": [
+        {
+          "path": "LICENSE",
+          "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+          "detected": "LGPL-3.0-only"
+        }
+      ]
+    }
+  ]
+}
