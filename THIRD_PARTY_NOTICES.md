@@ -60,20 +60,62 @@ Copyright © 2026 Keygraph, Inc.
 ## Java security rule models
 
 The `find_security_candidates` rule set
-(`apps/worker/src/services/java-security/data/java-security-rules.json`) is
-curated by this project and distributed under the same AGPL-3.0-or-later terms
-as Shannon (each rule records `origin.repository: "shannon:curated"`).
+(`apps/worker/src/services/java-security/data/java-security-rules.json`) ships 2146 rules
+(schema version 1, `ruleVersion` `jsec-5b46b3a7b0465dc3`). 179 rules are curated by this
+project under the same AGPL-3.0-or-later terms as Shannon (each records
+`origin.repository: "shannon:curated"`); the remaining rules are normalized from upstream
+Java models and keep their upstream `origin` (repository, commit, file, original rule, licence).
 
-The build-time importer
-(`apps/worker/src/services/java-security/import/rules-importer.ts`,
-`scripts/import-java-security-rules.mjs`) can convert upstream models from:
+### CodeQL Java library models
 
-- CodeQL Java library models — https://github.com/github/codeql (MIT)
-- Tai-e taint configuration — https://github.com/pascal-lab/Tai-e (Apache-2.0)
-- Find Security Bugs — https://github.com/find-sec-bugs/find-sec-bugs (LGPL-3.0)
+- Project:         https://github.com/github/codeql
+- Upstream commit: 089a29c62d9183de8634b2c243515c63f9f7002b (branch `main`)
+- Retrieved:       2026-12-02
+- Licence:         MIT
+- Model path:      `java/ql/lib/ext/**/*.model.yml`
+- Shipped rules:   1543 (default artifact)
 
-Imported rules are advisory until reviewed. Any imported rule that is committed
-must have its upstream commit and license locked in the rule's `origin`, and
-only redistributable rule text may be committed; unfamiliar or restricted
-material must be represented by reference only. No upstream model text ships in
-this repository by default.
+The MIT licence text is reproduced at `LICENSES/MIT-CodeQL.txt`.
+
+### Tai-e taint configuration
+
+- Project:         https://github.com/pascal-lab/Tai-e
+- Upstream commit: 407994d1efae8d31d844791057bb071b43693438 (branch `master`)
+- Retrieved:       2026-12-02
+- Licence:         LGPL-3.0-only
+- Model path:      `src/main/resources/commonly-used-taint-config/{source,sink}/injection/**/*.yml`
+- Shipped rules:   425 (default artifact)
+
+The task brief expected Apache-2.0, but the pinned repository's `COPYING`/`COPYING.LESSER`
+are LGPL-3.0-only. The import is blocked by default and was acknowledged explicitly with
+`--allow-license-mismatch taie`; the deviation is recorded in `import-report.json`
+(`approvedLicenseMismatch`) and documented in `docs/java-security-rule-expansion.md`. The
+licence texts reproduced from the pinned commit are `LICENSES/LGPL-3.0-Tai-e.txt`
+(`COPYING.LESSER`) and `LICENSES/GPL-3.0-Tai-e.txt` (`COPYING`, the GPL-3.0 text the LGPL-3.0
+incorporates by reference).
+
+### Find Security Bugs (local only, not distributed)
+
+- Project:         https://github.com/find-sec-bugs/find-sec-bugs
+- Upstream commit: aa1293a6339a04ddf954670fc550847d1bcd83be (branch `master`)
+- Licence:         LGPL-3.0-only
+- Shipped rules:   0 in this repository
+
+Find Security Bugs sink lists are converted into a local-only artifact
+(`local-with-fsb.json`) that is never committed or bundled. Only the parser and synthetic tests
+live in the repository; no FSB rule text or converted rule is distributed.
+
+### Reproducing the rule set
+
+```bash
+node scripts/sync-java-security-rules.mjs --workspace "$HOME/.cache/shannon-rule-upstreams" \
+  --out-dir /tmp/shannon-rules --allow-license-mismatch taie
+node scripts/audit-java-security-rules.mjs \
+  --lock apps/worker/src/services/java-security/data/upstream-rules.lock.json \
+  --rules /tmp/shannon-rules/production.json \
+  --report /tmp/shannon-rules/import-report.json
+```
+
+The pinned commits, per-file SHA-256 digests and licence files live in
+`apps/worker/src/services/java-security/data/upstream-rules.lock.json`; the category mapping is
+`apps/worker/src/services/java-security/data/upstream-kind-map.json`.
