@@ -36,6 +36,31 @@ export const SECURITY_CANDIDATES_RESULTS_SUBDIR = '.shannon/scratchpad/security-
 export interface SecurityCandidatesToolOptions {
   /** Absolute directory for the full result artifacts. Defaults to `<sourceDir>/<RESULTS_SUBDIR>`. */
   readonly outputDir?: string;
+  /** Safe run context echoed into the structured tool-call log when available. */
+  readonly context?: { readonly run_id?: string; readonly stage?: string; readonly child_session_id?: string };
+  /** Structured diagnostic sink; a no-op when omitted. Never fed back into the model context. */
+  readonly log?: (event: SecurityCandidatesLogEvent) => void;
+}
+
+/** Structured record for one `find_security_candidates` invocation (§9). */
+export interface SecurityCandidatesLogEvent {
+  readonly event: 'security_candidates_call';
+  readonly run_id?: string;
+  readonly stage?: string;
+  readonly child_session_id?: string;
+  readonly query_type: string;
+  readonly function_name_present: boolean;
+  readonly limit: number;
+  readonly rule_version?: string;
+  readonly rule_hash?: string;
+  readonly snapshot_id?: string;
+  readonly status: string;
+  readonly returned: number;
+  readonly has_more: boolean;
+  readonly filtered_constant: number;
+  readonly scan_elapsed_ms: number;
+  readonly query_elapsed_ms: number;
+  readonly results_file?: string;
 }
 
 export function isSecurityCandidatesAgent(agentName: string | null): boolean {
@@ -132,6 +157,7 @@ export function createSecurityCandidatesTool(
   options: SecurityCandidatesToolOptions = {},
 ): ToolDefinition {
   const outputDir = options.outputDir ?? path.join(sourceDir, SECURITY_CANDIDATES_RESULTS_SUBDIR);
+  const context = options.context ?? {};
   return defineTool({
     name: 'find_security_candidates',
     label: 'Find Security Candidates',
@@ -164,6 +190,7 @@ export function createSecurityCandidatesTool(
       ),
     }),
     async execute(_toolCallId, params) {
+      const startedAt = Date.now();
       const output = await findSecurityCandidates(
         {
           vulnerability_type: params.vulnerability_type,
@@ -194,6 +221,28 @@ export function createSecurityCandidatesTool(
           `failed to write full result artifact: ${error instanceof Error ? error.message : String(error)}; ` +
             'returning the candidate list inline instead',
         );
+      }
+
+      if (options.log !== undefined) {
+        options.log({
+          event: 'security_candidates_call',
+          ...(context.run_id !== undefined && { run_id: context.run_id }),
+          ...(context.stage !== undefined && { stage: context.stage }),
+          ...(context.child_session_id !== undefined && { child_session_id: context.child_session_id }),
+          query_type: params.vulnerability_type,
+          function_name_present: params.function_name !== undefined && params.function_name.length > 0,
+          limit: params.limit,
+          ...(output.rule_version !== undefined && { rule_version: output.rule_version }),
+          ...(output.rule_hash !== undefined && { rule_hash: output.rule_hash }),
+          ...(output.snapshot_id !== undefined && { snapshot_id: output.snapshot_id }),
+          status: output.status,
+          returned: output.returned,
+          has_more: output.has_more,
+          filtered_constant: output.stats.filtered_constant,
+          scan_elapsed_ms: output.timings?.scan_ms ?? Date.now() - startedAt,
+          query_elapsed_ms: output.timings?.query_ms ?? Date.now() - startedAt,
+          ...(resultsFile !== undefined && { results_file: resultsFile }),
+        });
       }
 
       const text = formatInline(output, warnings, resultsFile);

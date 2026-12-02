@@ -206,6 +206,10 @@ export interface FindSecurityCandidatesOutput {
   readonly requested: number;
   readonly returned: number;
   readonly snapshot_id?: string;
+  /** Loaded rule identity, echoed for diagnostics; never shown to the model. */
+  readonly rule_version?: string;
+  readonly rule_hash?: string;
+  readonly timings?: { readonly scan_ms: number; readonly query_ms: number };
   readonly candidates: readonly SecurityCandidate[];
   readonly next_cursor?: string;
   readonly has_more: boolean;

@@ -60,6 +60,22 @@ function validateRule(raw: unknown, index: number): NormalizedRule {
   if (constant_filter !== 'never' && constant_filter !== 'proven_constant_only' && constant_filter !== 'format_aware') {
     throw new RuleSetError(`rule ${id} has an unknown constant_filter`);
   }
+  const arity = match.arity;
+  if (arity !== undefined && (typeof arity !== 'number' || !Number.isInteger(arity) || arity < 0)) {
+    throw new RuleSetError(`rule ${id} has an invalid arity`);
+  }
+  const indexes = sensitive.indexes;
+  if (indexes !== undefined) {
+    if (!Array.isArray(indexes)) throw new RuleSetError(`rule ${id} has non-array sensitive.indexes`);
+    for (const index of indexes) {
+      if (typeof index !== 'number' || !Number.isInteger(index) || index < 0) {
+        throw new RuleSetError(`rule ${id} has an invalid sensitive index`);
+      }
+      if (sensitive.target === 'argument' && typeof arity === 'number' && index >= arity) {
+        throw new RuleSetError(`rule ${id} sensitive index ${index} is out of range for arity ${arity}`);
+      }
+    }
+  }
   return raw as unknown as NormalizedRule;
 }
 
@@ -77,6 +93,11 @@ function build(file: RuleSetFile): LoadedRuleSet {
   }
   if (!Array.isArray(file.rules) || file.rules.length === 0) throw new RuleSetError('rule set contains no rules');
   const rules = file.rules.map((r, i) => validateRule(r, i));
+  const seenIds = new Set<string>();
+  for (const rule of rules) {
+    if (seenIds.has(rule.id)) throw new RuleSetError(`duplicate rule id ${rule.id}`);
+    seenIds.add(rule.id);
+  }
 
   const byMethodName = new Map<string, NormalizedRule[]>();
   const byConstructorClass = new Map<string, NormalizedRule[]>();

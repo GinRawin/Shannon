@@ -308,7 +308,15 @@ export async function runPiPrompt(
   // tool is never exposed to the vulnerability-analysis or exploitation agents.
   const securityCandidateTools: ToolDefinition[] =
     isSecurityCandidatesAgent(agentName) && loadSecurityCandidatesConfig().enabled
-      ? [createSecurityCandidatesTool(sourceDir)]
+      ? [
+          createSecurityCandidatesTool(sourceDir, {
+            context: {
+              ...(auditSession !== null && { run_id: auditSession.sessionMetadata.id }),
+              stage: parentAgentName,
+            },
+            log: (event) => logger.info('security_candidates_call', { ...event }),
+          }),
+        ]
       : [];
   let pendingError: PentestError | null = null;
   // Parent failures remain terminal; child failures can be resolved by an explicit successful retry.

@@ -125,21 +125,27 @@ export async function findSecurityCandidates(
 
   let handle: IndexHandle;
   let ruleHash: string;
+  let ruleVersion: string;
+  const scanStart = Date.now();
   try {
     const ruleSet = loadRuleSet();
     ruleHash = ruleSet.hash;
+    ruleVersion = ruleSet.version;
     handle = await getSecurityIndex(options.sourceDir, config);
   } catch (error) {
     return unavailable(input, limit, [
       `security candidate index unavailable: ${error instanceof Error ? error.message : String(error)}`,
     ]);
   }
+  const scanMs = Date.now() - scanStart;
   warnings.push(...handle.warnings);
 
+  const queryStart = Date.now();
   const collect = collectCandidates(handle.index, loadRuleSet(), {
     type: input.vulnerability_type,
     ...(functionName !== undefined && { functionName }),
   });
+  const queryMs = Date.now() - queryStart;
   const ordered: readonly SecurityCandidate[] = collect.ordered;
   const snapshotId = handle.index.snapshotId;
   const qHash = queryHash(input.vulnerability_type, functionName);
@@ -194,6 +200,9 @@ export async function findSecurityCandidates(
     requested: limit,
     returned: page.length,
     snapshot_id: snapshotId,
+    rule_version: ruleVersion,
+    rule_hash: ruleHash,
+    timings: { scan_ms: scanMs, query_ms: queryMs },
     candidates: page,
     ...(nextCursor !== undefined && { next_cursor: nextCursor }),
     has_more: hasMore,
