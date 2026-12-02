@@ -52,6 +52,36 @@ the tool falls back to the previous capped inline list with a warning.
 to a well-known API: with only a method name and no type evidence it stays `name_only` (and is
 `unclassified` during a function-name search).
 
+## Automatic sub-agent prefetch (mandatory)
+
+The tool is **mandatory, not optional**. For the Pre-Recon and Recon stages the host builds a
+prefetch function alongside the tool (`createSecurityCandidatesPrefetch`) and hands it to the `task`
+tool. Before a sub-agent's first turn, the host resolves the vulnerability classes relevant to that
+sub-agent, runs one candidate page per class with the same code path the tool uses, and **prepends**
+the result to the sub-agent's prompt as a `<security_candidates>` block. The block lists each
+`results_file` path (plus a short preview, or only the paths when the block would exceed
+`MAX_SECURITY_CANDIDATES_PREFETCH_CHARS`), so every sub-agent starts with the source/sink leads
+instead of spending a turn discovering them. The tool stays registered for the sub-agent so it can
+refine or paginate. The prefetch is best-effort: an infrastructure fault never throws and never
+blocks the sub-agent.
+
+The class set is resolved from the sub-agent's description + task prompt by role keywords, anchored so
+`auth` never matches `authorization`/`authz`:
+
+| Class | Example role keywords |
+|---|---|
+| `injection` | injection, inject, sql/sqli, command injection, rce, deserializ*, ssti, template injection, path traversal, lfi/rfi, xxe |
+| `xss` | xss, cross-site scripting, dom, innerhtml, render context |
+| `ssrf` | ssrf, server-side request, outbound/external/network request, http client |
+| `auth` | authentication, auth, login, session, jwt, oauth, password, credential, token |
+| `authz` | authoriz*, authz, access control, rbac, privilege, permission, idor, role |
+
+A role with no matching keyword (for example "architecture scanner") prefetches **all five** classes,
+so the mandatory step is never silently skipped. When `SHANNON_SECURITY_CANDIDATES_ENABLED=false` the
+prefetch is a no-op, exactly like the tool. Each prefetched page emits the same §9
+`security_candidates_call` record as a tool call; rule identity, snapshot id, and timings go only to
+that record and are never injected into the model context.
+
 ## Conservative constant filtering
 
 Filtering only ever *removes* a candidate that the rule itself permits removing, and only when the
@@ -174,8 +204,9 @@ node scripts/test-java-security-importer.mjs
 
 `test-java-security-importer.mjs` covers the T01-T17 conversion/merge acceptance cases.
 `test-java-security-candidates.mjs` copies `scripts/fixtures/java-security/repo` and
-`scripts/fixtures/java-security/upstream` into temporary directories and covers T04, T18-T23, T26 and
-T28 (SQL/command/XSS/SSRF/auth/authz retention and filtering, real upstream APIs matched without a
-`function_name`, five-category pagination, cursor/rule-hash binding, concurrency and the disable
-switch). `test-java-security-rules.mjs` covers T24, T25 and T27 against the pinned upstream
-checkouts.
+`scripts/fixtures/java-security/upstream` into temporary directories and covers T04, T18-T23, T26,
+T28 and T29-T31 (SQL/command/XSS/SSRF/auth/authz retention and filtering, real upstream APIs matched
+without a `function_name`, five-category pagination, cursor/rule-hash binding, concurrency, the
+disable switch, sub-agent role→class resolution, and the automatic prefetch block including its
+no-audit-leak guarantee). `test-java-security-rules.mjs` covers T24, T25 and T27 against the pinned
+upstream checkouts.

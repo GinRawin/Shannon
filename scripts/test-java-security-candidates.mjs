@@ -437,6 +437,73 @@ const ok = (condition, message) => {
   ok(staleSnapshotResult.status === 'invalid_cursor', 'T23 a cursor from another snapshot is rejected');
 }
 
+// --- T29-T31: automatic sub-agent prefetch (find_security_candidates is mandatory) -------------
+{
+  const { createSecurityCandidatesPrefetch, resolveSecurityCandidateTypes, SECURITY_CANDIDATES_RESULTS_SUBDIR } =
+    await import('../apps/worker/dist/ai/pi/security-candidates-tool.js');
+
+  // T29: role keywords resolve to the classes the sub-agent is expected to care about.
+  ok(
+    JSON.stringify(resolveSecurityCandidateTypes('SSRF external request tracer')) === JSON.stringify(['ssrf']),
+    'T29 an SSRF tracer resolves to ssrf only',
+  );
+  ok(
+    JSON.stringify(resolveSecurityCandidateTypes('xss and injection sink hunter')) ===
+      JSON.stringify(['injection', 'xss']),
+    'T29 an XSS/injection sink hunter resolves to injection and xss',
+  );
+  ok(
+    JSON.stringify(
+      resolveSecurityCandidateTypes(
+        'security pattern hunter\nFind authentication flows, JWT handling, OAuth, RBAC and permission validators',
+      ),
+    ) === JSON.stringify(['auth', 'authz']),
+    'T29 a security pattern hunter resolves to auth and authz',
+  );
+  ok(
+    JSON.stringify(resolveSecurityCandidateTypes('authorization checker')) === JSON.stringify(['authz']),
+    'T29 "authorization" never falls back to the bare auth pattern',
+  );
+  ok(
+    JSON.stringify(resolveSecurityCandidateTypes('architecture scanner')) ===
+      JSON.stringify(['injection', 'xss', 'ssrf', 'auth', 'authz']),
+    'T29 a role with no vulnerability keyword prefetches every class (never skipped)',
+  );
+
+  // T30: the prefetch runs the tool, writes artifacts, and injects a compact block.
+  const events = [];
+  const prefetch = createSecurityCandidatesPrefetch(dir, {
+    context: { run_id: 'run-1', stage: 'pre-recon' },
+    log: (event) => events.push(event),
+  });
+  const ssrfBlock = await prefetch({ description: 'SSRF external request tracer', prompt: 'Trace all outbound requests.' });
+  ok(typeof ssrfBlock === 'string' && ssrfBlock.includes('<security_candidates>'), 'T30 a Java sub-agent gets an injected block');
+  ok(ssrfBlock.includes(`${SECURITY_CANDIDATES_RESULTS_SUBDIR}/ssrf.txt`), 'T30 the block points at the ssrf results_file');
+  ok(ssrfBlock.includes('results_file='), 'T30 the block carries the tool result, not a re-derivation');
+  ok(!ssrfBlock.includes('rule_version='), 'T30 the model-facing block never leaks the §9 rule identity');
+  ok(!ssrfBlock.includes('snapshot_id='), 'T30 the model-facing block never leaks the §9 snapshot id');
+  ok(events.length === 1 && events[0].event === 'security_candidates_call', 'T30 the prefetch emits one §9 call record');
+  ok(events[0].query_type === 'ssrf' && events[0].stage === 'pre-recon' && events[0].run_id === 'run-1', 'T30 the call record carries the prefetch context');
+  const ssrfArtifact = await readFile(path.join(dir, `${SECURITY_CANDIDATES_RESULTS_SUBDIR}/ssrf.txt`), 'utf8');
+  ok(ssrfArtifact.includes('status='), 'T30 the prefetched artifact is the same full page the tool writes');
+
+  const broadBlock = await prefetch({ description: 'architecture scanner', prompt: 'Map the tech stack.' });
+  const broadFiles = broadBlock.match(/results_file=/g) ?? [];
+  ok(broadFiles.length === 5, 'T30 a keyword-less role prefetches all five classes');
+
+  // T31: the disable switch turns the prefetch into a no-op.
+  const previous = process.env.SHANNON_SECURITY_CANDIDATES_ENABLED;
+  process.env.SHANNON_SECURITY_CANDIDATES_ENABLED = 'false';
+  try {
+    const disabledPrefetch = createSecurityCandidatesPrefetch(dir);
+    const disabledBlock = await disabledPrefetch({ description: 'xss hunter', prompt: 'Find XSS.' });
+    ok(disabledBlock === undefined, 'T31 a disabled feature prefetches nothing');
+  } finally {
+    if (previous === undefined) delete process.env.SHANNON_SECURITY_CANDIDATES_ENABLED;
+    else process.env.SHANNON_SECURITY_CANDIDATES_ENABLED = previous;
+  }
+}
+
 // --- T26: the disable switch keeps the original workflow ----------------------------------------
 {
   const disabled = await findSecurityCandidates(

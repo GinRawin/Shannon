@@ -42,6 +42,14 @@ export interface TaskToolContext {
   readonly httpEvidenceTools?: ToolDefinition[] | undefined;
   /** Read-only navigation aids (e.g. find_security_candidates) exposed to children. */
   readonly securityCandidateTools?: ToolDefinition[] | undefined;
+  /**
+   * Host-side prefetch for the children. When set, the tool is invoked once for the child's task
+   * before the child starts and the returned block is prepended to its prompt. Best-effort only:
+   * a missing or failed prefetch never blocks the child.
+   */
+  readonly securityCandidatePrefetch?:
+    | ((child: { readonly description?: string | undefined; readonly prompt: string }) => Promise<string | undefined>)
+    | undefined;
   readonly parentAgentName: LoggableAgentName;
   readonly workflowLogPath?: string | undefined;
   readonly onDelegationStart?: ((child: string) => Promise<void>) | undefined;
@@ -129,6 +137,11 @@ export function createTaskTool(config: TaskToolContext): ToolDefinition {
       'The sub-agent can use read, grep, find, ls, write, and bash, plus HTTP evidence tools when provided. It cannot call task or verdict collector tools. Tell it to return capture IDs with its proof.',
       'You can launch multiple task tool calls in a single message to run sub-tasks in parallel.',
       'If a task fails, retry or reassign the same required work with retry_of set to the task ID returned in its failure. A successful retry clears that failure; unrelated tasks do not. Unresolved failures prevent the parent stage from succeeding.',
+      ...(config.securityCandidatePrefetch !== undefined
+        ? [
+            'On Java targets the host automatically runs find_security_candidates for every sub-agent and prepends a security_candidates block with the results_file paths to its prompt; tell the sub-agent to read or grep those files instead of re-discovering sources and sinks.',
+          ]
+        : []),
     ],
     parameters: Type.Object({
       prompt: Type.String({
@@ -239,7 +252,27 @@ export function createTaskTool(config: TaskToolContext): ToolDefinition {
         });
 
         try {
-          await subSession.prompt(params.prompt);
+          // The host prefetch runs once per child, before its first turn, and its block is prepended
+          // so the child starts with the candidate leads. It is best-effort: a failure here must not
+          // fail the child task.
+          let childPrompt = params.prompt;
+          if (config.securityCandidatePrefetch !== undefined && !config.cancellationSignal?.aborted) {
+            try {
+              const prefetch = await config.securityCandidatePrefetch({
+                ...(params.description !== undefined && { description: params.description }),
+                prompt: params.prompt,
+              });
+              if (prefetch !== undefined && prefetch.length > 0) {
+                childPrompt = `${prefetch}\n\n${params.prompt}`;
+              }
+            } catch (prefetchError) {
+              console.warn(
+                'Security candidate prefetch failed',
+                prefetchError instanceof Error ? prefetchError.message : String(prefetchError),
+              );
+            }
+          }
+          await subSession.prompt(childPrompt);
         } catch (error) {
           failed = true;
           failureDetails ??= safeExecutionFailureDetails(error);

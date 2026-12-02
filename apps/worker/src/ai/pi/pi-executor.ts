@@ -47,7 +47,12 @@ import { createProgressManager } from '../progress-manager.js';
 import type { CapturedSubmitTool } from '../submit-tool.js';
 import { permissionSystemConfigExists, permissionSystemPackageDir } from './permission-system.js';
 import { PI_RETRY_SETTINGS } from './retry-settings.js';
-import { createSecurityCandidatesTool, isSecurityCandidatesAgent } from './security-candidates-tool.js';
+import {
+  createSecurityCandidatesPrefetch,
+  createSecurityCandidatesTool,
+  isSecurityCandidatesAgent,
+  type SecurityCandidatesToolOptions,
+} from './security-candidates-tool.js';
 import { createGlobTool, createTodoWriteTool } from './session-tools.js';
 import { createTaskTool } from './task-tool.js';
 import { TraceEmitter } from './trace-emitter.js';
@@ -306,18 +311,23 @@ export async function runPiPrompt(
   // The Java candidate retriever is registered only for the Pre-Recon/Recon stages, and only while
   // the feature is enabled. The check uses the actual agent name, not the log-safe fallback, so the
   // tool is never exposed to the vulnerability-analysis or exploitation agents.
-  const securityCandidateTools: ToolDefinition[] =
-    isSecurityCandidatesAgent(agentName) && loadSecurityCandidatesConfig().enabled
-      ? [
-          createSecurityCandidatesTool(sourceDir, {
-            context: {
-              ...(auditSession !== null && { run_id: auditSession.sessionMetadata.id }),
-              stage: parentAgentName,
-            },
-            log: (event) => logger.info('security_candidates_call', { ...event }),
-          }),
-        ]
-      : [];
+  const securityCandidatesEnabled = isSecurityCandidatesAgent(agentName) && loadSecurityCandidatesConfig().enabled;
+  const securityCandidatesOptions: SecurityCandidatesToolOptions = {
+    context: {
+      ...(auditSession !== null && { run_id: auditSession.sessionMetadata.id }),
+      stage: parentAgentName,
+    },
+    log: (event) => logger.info('security_candidates_call', { ...event }),
+  };
+  const securityCandidateTools: ToolDefinition[] = securityCandidatesEnabled
+    ? [createSecurityCandidatesTool(sourceDir, securityCandidatesOptions)]
+    : [];
+  // Sub-agents get one automatic candidate prefetch before their first turn, so they start with the
+  // source/sink leads instead of spending a turn on the optional tool. Only Pre-Recon/Recon have the
+  // tool, so only their children are prefetched.
+  const securityCandidatePrefetch = securityCandidatesEnabled
+    ? createSecurityCandidatesPrefetch(sourceDir, securityCandidatesOptions)
+    : undefined;
   let pendingError: PentestError | null = null;
   // Parent failures remain terminal; child failures can be resolved by an explicit successful retry.
   let pendingProviderDetails: SafeProviderTurnDetails | null = null;
@@ -328,6 +338,7 @@ export async function runPiPrompt(
         ['capture_http_request', 'list_http_evidence', 'verify_http_replay'].includes(tool.name),
       ),
       ...(securityCandidateTools.length > 0 && { securityCandidateTools }),
+      ...(securityCandidatePrefetch !== undefined && { securityCandidatePrefetch }),
       model: selection.model,
       modelRuntime: selection.modelRuntime,
       cwd: sourceDir,
