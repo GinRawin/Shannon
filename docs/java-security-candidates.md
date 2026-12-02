@@ -103,31 +103,54 @@ reported as a clean `complete` scan.
 ## Rule set and provenance
 
 The runtime loads `apps/worker/src/services/java-security/data/java-security-rules.json` (schema
-version 1). Every rule carries an `origin` (`repository`, `commit`, `file`, `original_rule`,
-`license`). The committed rules are curated by this project (`repository: "shannon:curated"`) and
-cover Servlet/Spring HTTP sources, JDBC/JPA/Hibernate/JdbcTemplate SQL, `Runtime`/`ProcessBuilder`
-commands, `URL`/`HttpClient`/`RestTemplate`/`OkHttp`/Apache HttpClient requests, `File`/`Paths`/
-`Files` paths, `PrintWriter`/`JspWriter`/`Model` output, `String.format`, and Spring Security /
-Servlet auth, authz, and route boundaries.
+version 1), currently 2146 rules (`ruleVersion` `jsec-5b46b3a7b0465dc3`). Every rule carries an
+`origin` (`repository`, `commit`, `file`, `original_rule`, `license`). The set combines:
+
+- **179 curated baseline rules** authored by this project (`repository: "shannon:curated"`), kept
+  byte-identical in `data/java-security-rules.curated.json`.
+- **1543 CodeQL rules** normalized from the pinned `github/codeql` Java models (MIT) at
+  `089a29c62d9183de8634b2c243515c63f9f7002b`.
+- **425 Tai-e rules** normalized from the pinned `pascal-lab/Tai-e` taint configuration
+  (LGPL-3.0-only) at `407994d1efae8d31d844791057bb071b43693438`.
+
+1968 rules carry an upstream origin; 1810 distinct upstream APIs are new relative to the baseline.
+The separately built `local-with-fsb.json` (never committed) adds 336 Find Security Bugs rules.
 
 ### Expanding the rule set (build time, offline)
 
-`apps/worker/src/services/java-security/import/rules-importer.ts` converts the statically convertible
-subset of upstream models into the normalized schema; `scripts/import-java-security-rules.mjs` drives
-it. It supports CodeQL `.model.yml` `sourceModel`/`sinkModel` rows, Tai-e/SecConfig signature lists,
-and Find Security Bugs-style descriptor lists. Composite access paths (`ReturnValue.Element`,
-`Argument[this].x`) and non-source/sink predicates are counted as `unsupported` rather than guessed.
+`apps/worker/src/services/java-security/import/rules-importer.ts` converts upstream models into the
+normalized schema; `scripts/sync-java-security-rules.mjs` fetches the pinned commits, verifies every
+input digest against `data/upstream-rules.lock.json`, imports, merges with the curated baseline, and
+writes atomic artifacts. `scripts/audit-java-security-rules.mjs` re-checks provenance, id
+uniqueness, parameter legality, category mapping, ledger reconciliation, and that the worker loads
+exactly the audited file. The category whitelist is `data/upstream-kind-map.json`.
 
 ```bash
-pnpm --filter @shannon/worker build
-node scripts/import-java-security-rules.mjs --format codeql \
-  --out /tmp/java-security-rules.json --report /tmp/rule-import-report.json \
-  --base apps/worker/src/services/java-security/data/java-security-rules.json \
-  /path/to/codeql-java-model.yml
+corepack pnpm --filter @shannon/worker build
+mkdir -p "$HOME/.cache/shannon-rule-upstreams"
+node scripts/sync-java-security-rules.mjs --init-lock \
+  --workspace "$HOME/.cache/shannon-rule-upstreams" --out-dir /tmp/shannon-rules \
+  --allow-license-mismatch taie
+node scripts/sync-java-security-rules.mjs \
+  --workspace "$HOME/.cache/shannon-rule-upstreams" --out-dir /tmp/shannon-rules \
+  --allow-license-mismatch taie
+node scripts/audit-java-security-rules.mjs \
+  --lock apps/worker/src/services/java-security/data/upstream-rules.lock.json \
+  --rules /tmp/shannon-rules/production.json \
+  --report /tmp/shannon-rules/import-report.json
 ```
 
-Before committing imported rules, lock the upstream commit and confirm its license permits
-redistribution (this is a merge gate); only reviewed, redistributable rule text may be committed.
+New imported rules default to `constant_filter: never`. Only a proven
+`java.sql.Statement.executeQuery/executeUpdate/execute(String)` or
+`java.io.PrintWriter.write/print(String)` with sensitive index `[0]` enables
+`proven_constant_only`. Unconvertible upstream input (composite access paths, unknown categories,
+missing indices, `...`-style signatures without a provable arity) is recorded as `unsupported` with a
+reason code, never guessed.
+
+The pinned commits' actual licence is checked at import time; a whole-repository mismatch blocks the
+default import unless acknowledged with `--allow-license-mismatch <id>`.
+
+See `docs/java-security-rule-expansion.md` for the counts, acceptance results and licence decisions.
 
 ## Coverage and known gaps
 
@@ -149,7 +172,10 @@ node scripts/test-java-security-candidates.mjs
 node scripts/test-java-security-importer.mjs
 ```
 
-The candidate test copies `scripts/fixtures/java-security/repo` into a temporary directory and asserts
-the §6.4/§11.1/§11.2 acceptance cases (SQL/command/XSS/SSRF/auth/authz retention and filtering,
-function-name classified vs unclassified, deterministic pagination, invalid cursor, concurrent
-single-flight, non-Java fallback, disable switch).
+`test-java-security-importer.mjs` covers the T01-T17 conversion/merge acceptance cases.
+`test-java-security-candidates.mjs` copies `scripts/fixtures/java-security/repo` and
+`scripts/fixtures/java-security/upstream` into temporary directories and covers T04, T18-T23, T26 and
+T28 (SQL/command/XSS/SSRF/auth/authz retention and filtering, real upstream APIs matched without a
+`function_name`, five-category pagination, cursor/rule-hash binding, concurrency and the disable
+switch). `test-java-security-rules.mjs` covers T24, T25 and T27 against the pinned upstream
+checkouts.
