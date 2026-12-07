@@ -392,6 +392,24 @@ export class MetricsTracker {
     return structuredClone(progress);
   }
 
+  /**
+   * Hand an unfinished claim back so a retry can re-run the stage. Only a matching `running` claim
+   * is released; a completed claim or another attempt's token is left untouched.
+   */
+  async releasePostExploitationProgress(stage: PostExploitationStage, token: string): Promise<void> {
+    const data = this.requireData();
+    const state = this.requireDurableScanState();
+    const existing = state.post_exploitation?.[stage];
+    if (existing?.status !== 'running' || existing.token !== token) return;
+    const { [stage]: _released, ...remaining } = state.post_exploitation ?? {};
+    const next = { ...state, post_exploitation: remaining };
+    if (!isDurableScanState(next)) {
+      throw new RunStateError('CorruptedSessionError', 'post-exploitation-progress-invalid');
+    }
+    data.durableScanState = next;
+    await this.save();
+  }
+
   /** Return validated durable state. */
   getDurableScanState(): DurableScanState {
     return structuredClone(this.requireDurableScanState());

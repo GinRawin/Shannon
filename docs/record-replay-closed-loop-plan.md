@@ -45,7 +45,9 @@ record
 - `record-failure-review`：离线复审，不访问目标系统。
 - `record-retry`：访问目标系统，按修订后的计划重试失败 finding。
 
-在 `apps/worker/src/services/post-exploitation.ts` 中将 `record-retry` 加入 `TARGET_SIDE_EFFECT_STAGES`；`record-failure-review` 不加入。
+在 `apps/worker/src/services/post-exploitation.ts` 中把 `record` / `record-expansion` / `record-retry` 视为可重跑阶段：Record agent 失败（含输出校验失败）或被中断后，重试必须重新运行 Record agent，不得因残留的 `running` claim 直接升级为不可重试的 `PostExploitationReplayRequiredError`。`TARGET_SIDE_EFFECT_STAGES` 只保留会创建新目标状态的 exploit 扩展阶段（`injection/xss/auth/authz/ssrf-exploit-expansion`），这些阶段的中断仍要求先做重放复核；`record-failure-review` 不加入。
+
+失败发生在工作进程仍存活时（agent 报错、输出校验失败、provider 失败），当前尝试会把 claim 交还，使 Temporal 重试或 workspace resume 能直接重跑该阶段；工作进程被杀死（超时、OOM、容器重启）不会进入该处理，仍保留 claim，因此需要重放复核的判定不变。
 
 ### 3.2 Workflow 接线
 
@@ -110,6 +112,8 @@ Verdict 合并规则：
 ### 4.3 复审输出
 
 新增专用 review collector/tool，输出 `exploit_review_<class>.json`。不得复用 `add_exploit`，避免同一 finding 再次作为新漏洞提交。
+
+复审按漏洞类别分批执行：单个类别的失败项序列化后可能达到数十万字符（例如 22 条 authz 失败约 337K 字符），一次性注入会超过模型上下文窗口，导致 agent 不产出最终文本、反复 `OUTPUT_VALIDATION_FAILED` 并使整个 scan 失败。因此每个类别的失败项按「最多 4 条 / 70K 字符」切分为多个批次，逐批复审并把 verdict 合并回同一个 `exploit_review_<class>.json`（同 finding 以最新 verdict 覆盖），未覆盖批次外的 finding 仍由完整性校验拦截。重试阶段的 `previous_record_failures` 同理不再内联完整的 `source_entry`/`renumbered_entry`（可按 `source_collector`/`renumbered_collector` 指名的文件读取），只保留失败诊断字段。
 
 每个 finding 的输出：
 
@@ -361,5 +365,6 @@ node scripts/verify-http-evidence.mjs
 - [x] 在初始和扩展 exploit collector 中保存真实日志路径，向 Record、复审、retry 传递原始日志及每次失败诊断。
 - [x] 最终失败显式写入排除清单并保留审计；重新生成过滤后的报告输入，成功项继续报告。
 - [x] 增补隔离回归：ID 重叠、三次上限、并发、成功后不重放、扩展日志、失败排除和 committed 报告组装。
+- [x] 修复 Record agent 失败（含输出校验失败）后重试被残留 claim 阻断的问题：可重跑阶段在失败时交还 claim，重试或 resume 会重新运行 Record agent（真实失败样本见 `ai-media-fusion-platform-uat-immotors-com_shannon-1796351502461`）。
 
 本轮验证：Worker/CLI monorepo 构建、`test-report-admission.mjs`、`test-record-explore.mjs`、`verify-http-evidence.mjs`（46 场景）、三份修复源码的 Biome 检查及 `git diff --check` 均通过。报告组装使用临时 Git 仓库，HTTP 请求仅访问本地测试服务；完整真实目标 workflow/resume 尚未重跑。

@@ -2270,6 +2270,37 @@ async function loadExploitReviews(dir: string): Promise<ExploitReviewResult[]> {
   return reviews;
 }
 
+/**
+ * Bounds one failure-review prompt by finding count and serialized size.
+ *
+ * The reviewer runs as the class's exploit agent, so the prompt already carries that agent's
+ * template; a class with many failures would otherwise push the combined prompt past the model's
+ * context window and the agent would end without a final answer.
+ */
+const RECORD_REVIEW_BATCH_MAX_FINDINGS = 4;
+const RECORD_REVIEW_BATCH_MAX_CHARS = 70_000;
+
+function reviewBatches<T>(failures: readonly T[]): T[][] {
+  const batches: T[][] = [];
+  let current: T[] = [];
+  let size = 0;
+  for (const failure of failures) {
+    const entrySize = JSON.stringify(failure).length;
+    if (
+      current.length > 0 &&
+      (current.length >= RECORD_REVIEW_BATCH_MAX_FINDINGS || size + entrySize > RECORD_REVIEW_BATCH_MAX_CHARS)
+    ) {
+      batches.push(current);
+      current = [];
+      size = 0;
+    }
+    current.push(failure);
+    size += entrySize;
+  }
+  if (current.length > 0) batches.push(current);
+  return batches;
+}
+
 /** Offline, category-grouped review. The dedicated collector prevents duplicate vulnerability submission. */
 export async function runRecordFailureReviewAgent(input: ActivityInput): Promise<AgentMetrics> {
   const { createExploitReviewCollector } = await import('../collectors/exploit-review-collector.js');
@@ -2316,33 +2347,47 @@ export async function runRecordFailureReviewAgent(input: ActivityInput): Promise
   for (const vulnerabilityClass of RECORD_CLASSES) {
     const classFailures = failures.filter((failure) => failure.vulnerability_class === vulnerabilityClass);
     if (!classFailures.length) continue;
-    const collector = createExploitReviewCollector(new Set(classFailures.map((failure) => failure.finding_id)));
-    const prompt = `${reviewInstructions}\n\nReview class: ${vulnerabilityClass}\n\n${JSON.stringify(classFailures, null, 2)}`;
-    metrics.push(
-      await runAgentActivity(
-        agentByClass[vulnerabilityClass],
-        input,
-        collector.tools,
-        async (deliverablesPath) => {
-          const reviews = collector.getAll();
-          const submitted = new Set(reviews.map((review) => review.finding_id));
-          const missing = classFailures.filter((failure) => !submitted.has(failure.finding_id));
-          if (missing.length)
-            throw ApplicationFailure.nonRetryable(
-              `Failure review omitted findings: ${missing.map((item) => item.finding_id).join(', ')}.`,
-              'RecordVerificationError',
-            );
-          await atomicWrite(
-            path.join(deliverablesPath, `exploit_review_${vulnerabilityClass}.json`),
-            `${JSON.stringify(reviews, null, 2)}\n`,
-          );
-        },
-        'terminal',
-        false,
-        prompt,
-        'record-failure-review',
-      ),
-    );
+    const reviewFile = `exploit_review_${vulnerabilityClass}.json`;
+    // A single class can hold dozens of failures whose serialized entries approach the model's
+    // context window; one prompt that large makes the agent end without a final answer, which
+    // fails output validation and (after MAX_OUTPUT_VALIDATION_RETRIES) aborts the whole scan.
+    // Review the class in bounded batches and merge the verdicts so every prompt stays small.
+    for (const batch of reviewBatches(classFailures)) {
+      const collector = createExploitReviewCollector(new Set(batch.map((failure) => failure.finding_id)));
+      const prompt = `${reviewInstructions}\n\nReview class: ${vulnerabilityClass}\n\n${JSON.stringify(batch, null, 2)}`;
+      metrics.push(
+        await runAgentActivity(
+          agentByClass[vulnerabilityClass],
+          input,
+          collector.tools,
+          async (deliverablesPath) => {
+            const reviews = collector.getAll();
+            const submitted = new Set(reviews.map((review) => review.finding_id));
+            const missing = batch.filter((failure) => !submitted.has(failure.finding_id));
+            if (missing.length)
+              throw ApplicationFailure.nonRetryable(
+                `Failure review omitted findings: ${missing.map((item) => item.finding_id).join(', ')}.`,
+                'RecordVerificationError',
+              );
+            // Merge into the class file so verdicts from earlier batches survive a later retry.
+            const target = path.join(deliverablesPath, reviewFile);
+            let merged: ExploitReviewResult[] = [];
+            try {
+              merged = JSON.parse(await fs.readFile(target, 'utf8')) as ExploitReviewResult[];
+            } catch (error) {
+              if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+            }
+            const byId = new Map(merged.map((review) => [review.finding_id, review]));
+            for (const review of reviews) byId.set(review.finding_id, review);
+            await atomicWrite(target, `${JSON.stringify([...byId.values()], null, 2)}\n`);
+          },
+          'terminal',
+          false,
+          prompt,
+          'record-failure-review',
+        ),
+      );
+    }
   }
 
   const reviews = await loadExploitReviews(dir);
@@ -2353,6 +2398,7 @@ export async function runRecordFailureReviewAgent(input: ActivityInput): Promise
     'record_verification.json',
     'record_verified_finding_ids.json',
   ]);
+  for (const vulnerabilityClass of RECORD_CLASSES) changed.add(`exploit_review_${vulnerabilityClass}.json`);
   for (const vulnerabilityClass of RECORD_CLASSES) {
     const queue = await readExploitQueue(path.join(dir, `${vulnerabilityClass}_exploitation_queue.json`));
     const sourcePath = path.join(dir, `${vulnerabilityClass}_exploit_collector.json`);
@@ -2570,8 +2616,16 @@ export async function runRecordRetryStage(input: ActivityInput): Promise<AgentMe
   const previousFailures = JSON.parse(
     await fs.readFile(path.join(dir, 'record-failures.json'), 'utf8'),
   ) as RecordFailure[];
+  // The embedded failure record duplicates the full exploit collector entries, which dominate the
+  // payload (hundreds of KB for a large class) and would push the retry prompt past the model's
+  // context window. The retry agent reads the revised plan from <reviewed_retry_batch> and can open
+  // the collector files named by source_collector/renumbered_collector, so embed the failure
+  // diagnostics only.
+  const promptFailures = previousFailures
+    .filter((failure) => validIds.has(failure.finding_id))
+    .map(({ source_entry: _source, renumbered_entry: _renumbered, ...failure }) => failure);
   const prompt = `${retryInstructions}\n\n<reviewed_retry_batch>\n${JSON.stringify(reviews, null, 2)}\n</reviewed_retry_batch>\n\n<previous_record_failures>\n${JSON.stringify(
-    previousFailures.filter((failure) => validIds.has(failure.finding_id)),
+    promptFailures,
     null,
     2,
   )}\n</previous_record_failures>`;

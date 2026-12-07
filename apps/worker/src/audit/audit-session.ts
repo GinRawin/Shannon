@@ -250,6 +250,18 @@ export class AuditSession {
     }
   }
 
+  /** Release this attempt's unfinished claim so a retry can re-run the stage. */
+  async releasePostExploitationProgress(stage: PostExploitationStage, token: string): Promise<void> {
+    await this.ensureInitialized();
+    const unlock = await sessionMutex.lock(this.sessionId);
+    try {
+      await this.metricsTracker.reload();
+      await this.metricsTracker.releasePostExploitationProgress(stage, token);
+    } finally {
+      unlock();
+    }
+  }
+
   /** Persist a `miscellaneous` branch outcome under the session lock. */
   async updateMiscellaneousOutcome(outcome: MiscellaneousOutcome): Promise<DurableScanState> {
     await this.ensureInitialized();
