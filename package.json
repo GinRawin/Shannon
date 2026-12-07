@@ -15,6 +15,8 @@
     "test:explore-ast-activity": "node scripts/test-explore-ast-activity.mjs",
     "test:java-security": "node scripts/test-java-security-candidates.mjs",
     "test:java-security-importer": "node scripts/test-java-security-importer.mjs",
+    "test:java-security-symbol-resolver": "node scripts/test-java-security-symbol-resolver.mjs",
+    "test:java-security-symbol-resolver-java": "cd tools/java-security-symbol-resolver && mvn -B test",
     "temporal:worker": "node apps/worker/dist/temporal/worker.js",
     "temporal:start": "node apps/worker/dist/temporal/worker.js"
   },

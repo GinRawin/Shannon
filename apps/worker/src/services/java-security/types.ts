@@ -19,19 +19,72 @@ export const VULNERABILITY_TYPES = ['injection', 'xss', 'ssrf', 'auth', 'authz']
 export type VulnerabilityType = (typeof VULNERABILITY_TYPES)[number];
 
 /** Bumped whenever the persisted raw index layout changes; part of the cache key. */
-export const INDEX_SCHEMA_VERSION = 1;
+export const INDEX_SCHEMA_VERSION = 2;
 /** Bumped whenever the deterministic sort/pagination layout changes. */
-export const SORT_VERSION = 1;
+export const SORT_VERSION = 2;
 /** Bumped whenever the rule schema changes; part of the cache key. */
 export const RULE_SCHEMA_VERSION = 1;
 
 export type CandidateRole = 'source' | 'sink' | 'transform' | 'security_boundary' | 'unclassified';
 export type RuleRole = 'source' | 'sink' | 'transform' | 'security_boundary';
-export type MatchConfidence = 'exact_signature' | 'type_inferred' | 'name_only' | 'structural';
+/**
+ * API/structural matching strength, *not* vulnerability confidence.
+ *
+ * `exact_signature` — resolved declaring type and a complete compatible signature.
+ * `type_inferred`   — resolved declaring/receiver/ancestor type and method name; the signature is
+ *                     not fully proven but nothing contradicts it.
+ * `context_supported` — the call was not fully resolved by the symbol solver, but the raw
+ *                     Tree-sitter index gives a direct, unambiguous receiver type for the rule.
+ * `structural`      — framework annotation structure matches.
+ * `name_only`       — only the method name is known; navigation only, never a classified match.
+ */
+export type MatchConfidence = 'exact_signature' | 'type_inferred' | 'context_supported' | 'structural' | 'name_only';
 export type ConstState = 'constant' | 'dynamic' | 'unknown' | 'not_applicable';
 export type ConstantFilter = 'never' | 'proven_constant_only' | 'format_aware';
 export type MatchKind = 'method_call' | 'constructor' | 'annotation' | 'xml_mapper';
 export type SensitiveTarget = 'argument' | 'receiver' | 'return' | 'parameter' | 'annotation' | 'xml_body' | 'none';
+
+/** Overall state of the batch symbol-resolution pass for one snapshot. */
+export type SymbolStatus = 'complete' | 'partial' | 'unavailable' | 'disabled';
+/** Per-call-site symbol resolution state. */
+export type SymbolSiteStatus = 'resolved' | 'partial' | 'unresolved';
+/**
+ * Fixed set of reason codes the resolver or host may attach to a site. The host additionally records
+ * `timeout`, `process_error`, `protocol_error` and `disabled`.
+ */
+export type SymbolReasonCode =
+  | 'missing_dependency'
+  | 'parse_error'
+  | 'unresolved_symbol'
+  | 'ambiguous_symbol'
+  | 'hierarchy_incomplete'
+  | 'position_unmatched'
+  | 'file_changed'
+  | 'unsupported_syntax'
+  | 'internal_error'
+  | 'timeout'
+  | 'process_error'
+  | 'protocol_error'
+  | 'disabled';
+
+/**
+ * Type evidence produced by the JavaParser/Symbol-Solver subprocess for one call site and attached to
+ * its `RawSite` by `site_id`. Missing type fields mean *unknown*; they are never filled with a guess.
+ */
+export interface SymbolEvidence {
+  readonly status: SymbolSiteStatus;
+  readonly methodName?: string;
+  readonly receiverType?: string;
+  readonly declaringType?: string;
+  readonly parameterTypes?: readonly string[];
+  readonly varargs?: boolean;
+  readonly returnType?: string;
+  readonly receiverAncestors?: readonly string[];
+  readonly declaringAncestors?: readonly string[];
+  readonly receiverHierarchyComplete?: boolean;
+  readonly declaringHierarchyComplete?: boolean;
+  readonly reasonCodes?: readonly SymbolReasonCode[];
+}
 
 export interface RuleOrigin {
   readonly repository: string;
@@ -114,6 +167,18 @@ export interface RawSite {
   readonly kind: 'call' | 'constructor' | 'annotation' | 'method_declaration';
   readonly line: number;
   readonly column: number;
+  /**
+   * Stable join key shared with the Java symbol resolver: SHA-256 of the relative POSIX path, the
+   * UTF-8 byte offsets of the call node, its kind, and the canonical method/type name. `file:line`
+   * is never used as an association key.
+   */
+  readonly siteId?: string;
+  /** UTF-8 byte offsets (start inclusive, end exclusive) of the whole call node. */
+  readonly nodeStartByte?: number;
+  readonly nodeEndByte?: number;
+  /** UTF-8 byte offsets of the method-name node (constructor: the type-name node). */
+  readonly nameStartByte?: number;
+  readonly nameEndByte?: number;
   readonly methodName?: string;
   readonly typeName?: string;
   readonly annotationName?: string;
@@ -127,6 +192,8 @@ export interface RawSite {
   readonly args: readonly RawArg[];
   readonly code: string;
   readonly symbol?: string;
+  /** JavaParser/Symbol-Solver evidence for this site, when the batch resolver ran. */
+  readonly symbolEvidence?: SymbolEvidence;
 }
 
 /** A simple, single-assignment local usable for bounded constant folding. */
@@ -146,6 +213,8 @@ export interface FileIndexEntry {
   /** Source-root-relative POSIX path. Absolute paths are never persisted. */
   readonly path: string;
   readonly sha256: string;
+  /** Declared `package` name, used to derive source roots for the symbol resolver. */
+  readonly packageName?: string;
   /** simple class name -> fully qualified name, from import declarations. */
   readonly imports: Readonly<Record<string, string>>;
   /** field name -> declared type text. */
@@ -155,6 +224,21 @@ export interface FileIndexEntry {
   /** Each entry is one candidate anchor; ordering is by line then column. */
   readonly sites: readonly RawSite[];
   readonly parseError: boolean;
+}
+
+/** Identity of the symbol-resolution pass woven into the snapshot key (§8). */
+export interface SymbolResolutionMeta {
+  readonly status: SymbolStatus;
+  readonly enabled: boolean;
+  readonly protocolVersion: number;
+  readonly resolverVersion: string;
+  readonly jarSha256?: string;
+  readonly jdkVersion?: string;
+  readonly requested: number;
+  readonly resolved: number;
+  readonly partial: number;
+  readonly unresolved: number;
+  readonly reasonCodes?: readonly SymbolReasonCode[];
 }
 
 export interface RawIndexFile {
@@ -168,6 +252,8 @@ export interface RawIndexFile {
   readonly parseErrors: number;
   readonly truncated: boolean;
   readonly files: readonly FileIndexEntry[];
+  /** Symbol-resolution identity for this snapshot; absent on a legacy/raw Tree-sitter-only index. */
+  readonly symbol?: SymbolResolutionMeta;
 }
 
 export interface SecurityCandidate {
@@ -186,6 +272,28 @@ export interface SecurityCandidate {
   readonly constant_state: ConstState;
   readonly reason: string;
   readonly rule_ids: readonly string[];
+  /** Sorted, de-duplicated categories of every rule that matched this role/position. */
+  readonly matched_categories?: readonly string[];
+}
+
+/**
+ * One unresolved navigation lead: a call related by name to at least one rule whose type/inheritance
+ * evidence is insufficient. It is deliberately *not* attributed to a Source/Sink and carries no
+ * matched `rule_ids`; `possible_rule_ids` is engineering metadata, never a classification.
+ */
+export interface UnresolvedCandidate {
+  readonly id: string;
+  readonly role: 'unclassified';
+  readonly confidence: 'name_only';
+  readonly file: string;
+  readonly line: number;
+  readonly column?: number;
+  readonly containing_symbol?: string;
+  readonly function: string;
+  readonly code: string;
+  readonly reason_codes: readonly string[];
+  readonly possible_rule_count: number;
+  readonly possible_rule_ids?: readonly string[];
 }
 
 export interface CandidateStats {
@@ -196,6 +304,27 @@ export interface CandidateStats {
   readonly files_skipped: number;
   readonly parse_errors: number;
   readonly timeout: boolean;
+  /** Unique call sites requested from the symbol resolver, whole-snapshot scope. */
+  readonly symbol_requested_sites: number;
+  readonly symbol_resolved_sites: number;
+  readonly symbol_partial_sites: number;
+  readonly symbol_unresolved_sites: number;
+  readonly symbol_ms: number;
+  readonly symbol_status: SymbolStatus;
+  readonly dependency_jars_used: number;
+  readonly dependency_missing: number;
+  readonly dependency_conflicts: number;
+  /** De-duplicated classified candidates for the current query (excludes unclassified navigation). */
+  readonly classified_total: number;
+  /** Unclassified navigation candidates for a function-name query (main pagination). */
+  readonly unclassified_total: number;
+  readonly unresolved_total: number;
+  readonly unresolved_written: number;
+  readonly unresolved_truncated: boolean;
+  readonly rejected_type_mismatch: number;
+  readonly rejected_signature_mismatch: number;
+  readonly filtered_low_confidence: number;
+  readonly by_confidence: Readonly<Record<MatchConfidence, number>>;
 }
 
 export type FindStatus = 'complete' | 'partial' | 'unavailable' | 'invalid_cursor';
@@ -209,8 +338,11 @@ export interface FindSecurityCandidatesOutput {
   /** Loaded rule identity, echoed for diagnostics; never shown to the model. */
   readonly rule_version?: string;
   readonly rule_hash?: string;
-  readonly timings?: { readonly scan_ms: number; readonly query_ms: number };
+  readonly symbol_status: SymbolStatus;
+  readonly timings?: { readonly scan_ms: number; readonly query_ms: number; readonly symbol_ms?: number };
   readonly candidates: readonly SecurityCandidate[];
+  /** Independent unresolved navigation leads for an ordinary category query (never on a page). */
+  readonly unresolved: readonly UnresolvedCandidate[];
   readonly next_cursor?: string;
   readonly has_more: boolean;
   readonly stats: CandidateStats;
@@ -230,3 +362,10 @@ export function isVulnerabilityType(value: unknown): value is VulnerabilityType 
 
 export const MAX_FUNCTION_NAME_LENGTH = 256;
 export const MAX_CANDIDATE_CODE_LENGTH = 240;
+/**
+ * Upper bound on unresolved navigation leads collected for one query. This is the artifact entry
+ * budget (§7.2), not a main-result filter; the artifact writer additionally enforces a byte cap.
+ */
+export const MAX_UNRESOLVED_RESULTS = 20_000;
+/** Byte cap for one unresolved navigation artifact (§7.2). */
+export const MAX_UNRESOLVED_ARTIFACT_BYTES = 32 * 1024 * 1024;

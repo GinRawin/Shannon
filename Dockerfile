@@ -16,6 +16,9 @@ RUN apk update && apk add --no-cache \
     # Language runtimes
     nodejs-22 \
     npm \
+    # Java toolchain to build the offline JavaParser/Symbol-Solver resolver JAR
+    openjdk-21 \
+    maven-3.9 \
     # Additional utilities
     bash
 
@@ -36,6 +39,13 @@ COPY . .
 
 # Build worker. CLI not needed in Docker
 RUN pnpm --filter @shannon/worker run build
+
+# Build the offline Java security symbol resolver (JavaParser + Symbol Solver).
+# Pinned dependency versions live in tools/java-security-symbol-resolver/pom.xml; the shaded JAR
+# becomes fully offline and is shipped into the runtime image below.
+ENV JAVA_HOME=/usr/lib/jvm/java-21-openjdk
+RUN cd tools/java-security-symbol-resolver && mvn -B -q package -DskipTests && \
+    test -s target/java-security-symbol-resolver.jar
 
 # Production-only deps (pnpm recommends install --prod over prune in monorepos)
 RUN rm -rf node_modules apps/*/node_modules && pnpm install --frozen-lockfile --prod
@@ -64,6 +74,9 @@ RUN apk update && apk add --no-cache \
     nodejs-22 \
     npm \
     python3 \
+    # JRE for the offline Java security symbol resolver (JavaParser + Symbol Solver).
+    # The -default-jvm metapackage pulls java-common-jre, which installs /usr/bin/java.
+    openjdk-21-default-jvm \
     # Chromium browser and dependencies for Playwright
     chromium \
     # Additional libraries Chromium needs
@@ -126,6 +139,8 @@ COPY --from=builder /app/package.json /app/pnpm-workspace.yaml /app/pnpm-lock.ya
 COPY --from=builder /app/node_modules /app/node_modules
 COPY --from=builder /app/apps/worker /app/apps/worker
 COPY --from=builder /app/apps/cli/package.json /app/apps/cli/package.json
+# Offline JavaParser/Symbol-Solver resolver JAR (built in the builder stage).
+COPY --from=builder /app/tools/java-security-symbol-resolver/target/java-security-symbol-resolver.jar /app/tools/java-security-symbol-resolver/java-security-symbol-resolver.jar
 
 # Third-party license and notice material travels with the distributed image
 COPY LICENSE THIRD_PARTY_NOTICES.md /usr/share/licenses/shannon/
@@ -168,6 +183,7 @@ RUN chmod +x /app/entrypoint.sh
 # Set environment variables
 ENV NODE_ENV=production
 ENV PATH="/usr/local/bin:$PATH"
+ENV JAVA_HOME=/usr/lib/jvm/java-21-openjdk
 ENV SHANNON_DOCKER=true
 ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 ENV PLAYWRIGHT_MCP_EXECUTABLE_PATH=/usr/bin/chromium-browser

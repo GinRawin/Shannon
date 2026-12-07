@@ -7,10 +7,12 @@
 /**
  * Rule matching, conservative constant filtering, deterministic ordering, and de-duplication.
  *
- * Matching is layered by evidence strength (`exact_signature` > `type_inferred` > `name_only` >
- * `structural`); a same-named call is never silently promoted to a well-known API. Filtering only
- * ever *removes* a candidate the rule itself allows removing, and only when the sensitive input is
- * provably constant; every uncertain case is retained.
+ * Matching is layered by *evidence strength* inside the {@link MatchConfidence} union. A same-named
+ * call is never silently promoted to a well-known API: a call whose declaring/receiver type and
+ * inheritance evidence are insufficient becomes an independent *unclassified navigation* lead
+ * (never a `rule_id`-bearing candidate), and a call whose type is proven incompatible is excluded
+ * entirely. Only an `exact_signature` match (or a curated rule with a direct, unambiguous
+ * Tree-sitter receiver type) is allowed to enable the rule's own constant filter.
  */
 
 import { constStateFromEval, evaluateFormatTransform, evaluateSensitive } from './constants.js';
@@ -25,15 +27,18 @@ import type {
   RawSite,
   RuleRole,
   SecurityCandidate,
+  SymbolReasonCode,
+  UnresolvedCandidate,
   VulnerabilityType,
 } from './types.js';
 import { MAX_CANDIDATE_CODE_LENGTH } from './types.js';
 
-const CONFIDENCE_RANK: Readonly<Record<MatchConfidence, number>> = {
+const EVIDENCE_RANK: Readonly<Record<MatchConfidence, number>> = {
   exact_signature: 0,
-  structural: 1,
-  type_inferred: 2,
-  name_only: 3,
+  type_inferred: 1,
+  structural: 2,
+  context_supported: 3,
+  name_only: 4,
 };
 
 const SOURCE_ORDER: readonly VulnerabilityType[] = ['injection', 'xss', 'ssrf', 'auth', 'authz'];
@@ -75,26 +80,59 @@ const CATEGORY_PREFERENCES: Readonly<Record<VulnerabilityType, readonly string[]
   ],
 };
 
-interface ResolvedType {
-  readonly simple: string;
+// --- Type-name normalization ---------------------------------------------------------------
+
+/** Erase a generic argument list, keeping any array dimension suffix on the raw type. */
+function eraseGenerics(typeText: string): string {
+  return typeText.split('<')[0] ?? typeText;
+}
+
+/** Canonical class identity: no whitespace/generics, `$` unified with `.` for nested types. */
+function normalizeFqcn(typeText: string): string {
+  return eraseGenerics(typeText).replace(/\s+/g, '').replace(/\$/g, '.').trim();
+}
+
+/** Simple name of a canonical FQCN (array dimensions dropped). */
+function simpleOf(typeText: string): string {
+  const base = normalizeFqcn(typeText).replace(/\[\]/g, '');
+  return base.slice(base.lastIndexOf('.') + 1);
+}
+
+/** Rule parameter text reduced to its simple name, keeping a trailing `[]`. */
+function normalizeParamType(typeText: string): string {
+  const noGenerics = eraseGenerics(typeText);
+  const array = /\[\s*\]\s*$/.test(noGenerics);
+  const stripped = noGenerics
+    .replace(/\[\s*\]/g, '')
+    .replace(/\s+/g, '')
+    .trim();
+  const simple = stripped.slice(stripped.lastIndexOf('.') + 1);
+  if (simple.length === 0) return '';
+  return array ? `${simple}[]` : simple;
+}
+
+// --- Receiver evidence ---------------------------------------------------------------------
+
+interface ResolvedContextType {
   readonly fqcn?: string;
-  /** True when `fqcn` is only the `java.lang.` heuristic, never an explicit import/qualifier. */
-  readonly fqcnGuessed?: boolean;
+  readonly simple: string;
+  /** True when `fqcn` is only the `java.lang.` implicit-import heuristics, never an explicit name. */
+  readonly guessed: boolean;
 }
 
-function stripTypeText(typeText: string): string {
-  const noGenerics = typeText.split('<')[0] ?? typeText;
-  return noGenerics.replace(/\[\]/g, '').replace(/\s+/g, ' ').trim();
-}
-
-function resolveType(file: FileIndexEntry, typeText: string): ResolvedType {
-  const base = stripTypeText(typeText);
+/**
+ * Resolve a *declared type text* using the limited Tree-sitter evidence the spec allows: an explicit
+ * qualified name, an explicit single-type import, or the unambiguous `java.lang.*` implicit import
+ * for a capitalized simple name. Every other case stays unknown.
+ */
+function resolveContextType(file: FileIndexEntry, typeText: string): ResolvedContextType {
+  const base = eraseGenerics(typeText).replace(/\[\]/g, '').replace(/\s+/g, ' ').trim();
   const simple = base.slice(base.lastIndexOf('.') + 1);
-  if (base.includes('.')) return { simple, fqcn: base };
+  if (base.includes('.')) return { fqcn: normalizeFqcn(base), simple, guessed: false };
   const imported = file.imports[simple];
-  if (imported !== undefined) return { simple, fqcn: imported };
-  if (/^[A-Z]/.test(simple)) return { simple, fqcn: `java.lang.${simple}`, fqcnGuessed: true };
-  return { simple };
+  if (imported !== undefined) return { fqcn: normalizeFqcn(imported), simple, guessed: false };
+  if (/^[A-Z]/.test(simple)) return { fqcn: `java.lang.${simple}`, simple, guessed: true };
+  return { simple, guessed: false };
 }
 
 function lookupDeclaredType(
@@ -110,28 +148,76 @@ function lookupDeclaredType(
   return file.fields[name];
 }
 
-function resolveReceiver(file: FileIndexEntry, site: RawSite): ResolvedType | undefined {
-  const shape = site.receiverShape;
-  const root = site.receiverRoot;
-  if (shape === 'identifier' && root !== undefined) {
-    const declared = lookupDeclaredType(file, site.symbol, root);
-    if (declared !== undefined) return resolveType(file, declared);
-    if (/^[A-Z]/.test(root)) return resolveType(file, root);
-    return undefined;
-  }
-  if (shape === 'static_call' && root !== undefined) return resolveType(file, root);
-  if (shape === 'new' && root !== undefined) return resolveType(file, root);
-  // Chained receivers (`response.getWriter().write`) have the return type of the last call, which
-  // is unknown without symbol resolution. Do not guess from the root object.
-  return undefined;
+interface ReceiverEvidence {
+  /** Best proven-or-guessed receiver FQCN (symbol or Tree-sitter context). */
+  readonly fqcn?: string;
+  readonly simple?: string;
+  readonly source: 'symbol' | 'context' | 'none';
+  readonly guessed: boolean;
+  readonly declaringType?: string;
+  readonly parameterTypes?: readonly string[];
+  readonly varargs?: boolean;
+  readonly receiverHierarchyComplete: boolean;
+  readonly declaringHierarchyComplete: boolean;
+  readonly receiverAncestors: readonly string[];
+  readonly declaringAncestors: readonly string[];
+  readonly reasonCodes: readonly SymbolReasonCode[];
 }
 
-interface SiteMatch {
-  readonly confidence: MatchConfidence;
-  readonly resolvedApi?: string;
-  /** True when only the method name is known, so the rule's receiver type is unproven. */
-  readonly weak?: boolean;
+const NO_EVIDENCE: ReceiverEvidence = {
+  source: 'none',
+  guessed: false,
+  receiverHierarchyComplete: false,
+  declaringHierarchyComplete: false,
+  receiverAncestors: [],
+  declaringAncestors: [],
+  reasonCodes: [],
+};
+
+function receiverEvidence(file: FileIndexEntry, site: RawSite): ReceiverEvidence {
+  const symbol = site.symbolEvidence;
+  if (symbol !== undefined && (symbol.declaringType !== undefined || symbol.receiverType !== undefined)) {
+    return {
+      ...(symbol.receiverType !== undefined && { fqcn: normalizeFqcn(symbol.receiverType) }),
+      ...(symbol.receiverType !== undefined && { simple: simpleOf(symbol.receiverType) }),
+      ...(symbol.declaringType !== undefined && { declaringType: normalizeFqcn(symbol.declaringType) }),
+      source: 'symbol',
+      guessed: false,
+      ...(symbol.parameterTypes !== undefined && { parameterTypes: symbol.parameterTypes.map(normalizeParamType) }),
+      ...(symbol.varargs !== undefined && { varargs: symbol.varargs }),
+      receiverHierarchyComplete: symbol.receiverHierarchyComplete === true,
+      declaringHierarchyComplete: symbol.declaringHierarchyComplete === true,
+      receiverAncestors: (symbol.receiverAncestors ?? []).map(normalizeFqcn),
+      declaringAncestors: (symbol.declaringAncestors ?? []).map(normalizeFqcn),
+      reasonCodes: symbol.reasonCodes ?? [],
+    };
+  }
+
+  const shape = site.receiverShape;
+  const root = site.receiverRoot;
+  let context: ResolvedContextType | undefined;
+  if (shape === 'identifier' && root !== undefined) {
+    const declared = lookupDeclaredType(file, site.symbol, root);
+    if (declared !== undefined) context = resolveContextType(file, declared);
+    else if (/^[A-Z]/.test(root)) context = resolveContextType(file, root);
+  } else if ((shape === 'static_call' || shape === 'new') && root !== undefined) {
+    context = resolveContextType(file, root);
+  }
+  if (context?.fqcn === undefined) return NO_EVIDENCE;
+  return {
+    fqcn: context.fqcn,
+    simple: context.simple,
+    source: 'context',
+    guessed: context.guessed,
+    receiverHierarchyComplete: false,
+    declaringHierarchyComplete: false,
+    receiverAncestors: [],
+    declaringAncestors: [],
+    reasonCodes: [],
+  };
 }
+
+// --- Signature comparison ------------------------------------------------------------------
 
 const PRIMITIVE_TYPES: ReadonlySet<string> = new Set([
   'byte',
@@ -143,32 +229,18 @@ const PRIMITIVE_TYPES: ReadonlySet<string> = new Set([
   'char',
   'boolean',
 ]);
-const NUMERIC_PRIMITIVES: ReadonlySet<string> = new Set([
-  'byte',
-  'short',
-  'int',
-  'long',
-  'float',
-  'double',
-]);
+const NUMERIC_PRIMITIVES: ReadonlySet<string> = new Set(['byte', 'short', 'int', 'long', 'float', 'double']);
 
-/** A rule that ships in the committed curated baseline may keep its historical match behaviour. */
-function isCuratedRule(rule: NormalizedRule): boolean {
-  return rule.origin.some((origin) => origin.repository.startsWith('shannon:'));
-}
-
-/**
- * Parse the rule's `signature` into per-parameter simple type names. Returns `undefined` when the
- * signature is absent, empty or a wildcard, i.e. when it cannot constrain the overload.
- */
-function parseSignatureParams(signature: string | undefined): readonly string[] | undefined {
+/** Parse the rule's `signature` into normalized per-parameter simple type names. */
+function parseSignatureParams(
+  signature: string | undefined,
+): { readonly params: readonly string[]; readonly varargs: boolean } | undefined {
   if (signature === undefined) return undefined;
   const trimmed = signature.trim();
   if (trimmed.length === 0) return undefined;
   if (!trimmed.startsWith('(') || !trimmed.endsWith(')')) return undefined;
   const inner = trimmed.slice(1, -1).trim();
-  if (inner.length === 0) return [];
-  if (inner.includes('...')) return undefined;
+  if (inner.length === 0) return { params: [], varargs: false };
   const parts: string[] = [];
   let depth = 0;
   let current = '';
@@ -183,21 +255,16 @@ function parseSignatureParams(signature: string | undefined): readonly string[] 
     current += char;
   }
   parts.push(current);
-  const normalized = parts.map((part) => normalizeParamType(part));
-  return normalized.every((part) => part.length > 0) ? normalized : undefined;
-}
-
-/** Reduce a parameter type text to its simple name, keeping a trailing `[]` for arrays. */
-function normalizeParamType(typeText: string): string {
-  const noGenerics = typeText.split('<')[0] ?? '';
-  const array = /\[\s*\]\s*$/.test(noGenerics);
-  const stripped = noGenerics
-    .replace(/\[\s*\]/g, '')
-    .replace(/\s+/g, '')
-    .trim();
-  const simple = stripped.slice(stripped.lastIndexOf('.') + 1);
-  if (simple.length === 0) return '';
-  return array ? `${simple}[]` : simple;
+  let varargs = false;
+  const normalized = parts.map((part, index) => {
+    if (part.includes('...')) {
+      varargs = true;
+      return normalizeParamType(part.replace(/\.\.\./g, '[]'));
+    }
+    if (index === parts.length - 1 && part.trim() === '') return '';
+    return normalizeParamType(part);
+  });
+  return { params: normalized, varargs };
 }
 
 interface InferredArgumentType {
@@ -205,7 +272,6 @@ interface InferredArgumentType {
   readonly name?: string;
 }
 
-/** Best-effort local argument type from the frozen index; `undefined` when unprovable. */
 function inferArgumentType(
   expr: { readonly k: string; readonly [key: string]: unknown } | undefined,
   site: RawSite,
@@ -265,89 +331,259 @@ function argumentCompatibility(inferred: InferredArgumentType, param: string): T
 
 type SignatureVerdict = 'compatible' | 'unknown' | 'incompatible' | 'none';
 
-/** Decide how the site's argument types relate to the rule's declared parameter types. */
-function signatureVerdict(rule: NormalizedRule, site: RawSite, file: FileIndexEntry): SignatureVerdict {
-  const params = parseSignatureParams(rule.match.signature);
-  if (params === undefined) return 'none';
-  if (params.length !== site.args.length) return 'unknown';
+/** Tree-sitter argument-shape signature check (used only as a fallback when no symbol signature). */
+function contextSignatureVerdict(rule: NormalizedRule, site: RawSite, file: FileIndexEntry): SignatureVerdict {
+  const parsed = parseSignatureParams(rule.match.signature);
+  if (parsed === undefined) return 'none';
+  const params = parsed.params;
+  if (!parsed.varargs && params.length !== site.args.length) return 'unknown';
+  if (parsed.varargs && site.args.length < params.length - 1) return 'unknown';
   let allCompatible = true;
+  const fixed = parsed.varargs ? params.length - 1 : params.length;
   for (let index = 0; index < params.length; index += 1) {
+    if (index >= site.args.length) break;
+    const param = parsed.varargs && index >= fixed ? normalizeParamType('Object') : (params[index] as string);
     const inferred = inferArgumentType(site.args[index]?.expr as never, site, file);
-    const verdict = inferred === undefined ? 'unknown' : argumentCompatibility(inferred, params[index] as string);
+    const verdict = inferred === undefined ? 'unknown' : argumentCompatibility(inferred, param);
     if (verdict === 'incompatible') return 'incompatible';
     if (verdict !== 'compatible') allCompatible = false;
   }
   return allCompatible ? 'compatible' : 'unknown';
 }
 
-function matchCall(site: RawSite, file: FileIndexEntry, rule: NormalizedRule): SiteMatch | undefined {
+/** Symbol-solver parameter list check against the rule signature (simple-name comparison). */
+function symbolSignatureVerdict(ev: ReceiverEvidence, rule: NormalizedRule): SignatureVerdict {
+  const parsed = parseSignatureParams(rule.match.signature);
+  if (parsed === undefined) return 'none';
+  const params = ev.parameterTypes;
+  if (params === undefined) return 'unknown';
+  const expected = parsed.params;
+  const arityOk = parsed.varargs ? params.length >= expected.length - 1 : params.length === expected.length;
+  if (!arityOk) return 'incompatible';
+  let allCompatible = true;
+  for (let index = 0; index < expected.length; index += 1) {
+    if (index >= params.length) return 'unknown';
+    const actual = params[index] as string;
+    const want =
+      parsed.varargs && index === expected.length - 1 ? normalizeParamType('Object') : (expected[index] as string);
+    if (want === 'Object') continue;
+    if (actual === want) continue;
+    if (actual === '' || want === '') allCompatible = false;
+    else return 'incompatible';
+  }
+  return allCompatible ? 'compatible' : 'unknown';
+}
+
+// --- Verdicts ------------------------------------------------------------------------------
+
+type Verdict = 'match' | 'mismatch' | 'unknown';
+
+interface RuleVerdict {
+  readonly verdict: Verdict;
+  readonly confidence?: MatchConfidence;
+  readonly resolvedApi?: string;
+  /** Whether the rule's own policy permits dropping this match when its input is constant (§6.2). */
+  readonly permit?: boolean;
+  /** For `mismatch`: which evidence contradicted the rule. */
+  readonly mismatchKind?: 'type' | 'signature';
+  /** For `unknown`: why the type/inheritance evidence was insufficient. */
+  readonly reasonCodes?: readonly SymbolReasonCode[];
+}
+
+const MISMATCH_TYPE: RuleVerdict = { verdict: 'mismatch', mismatchKind: 'type' };
+const MISMATCH_SIGNATURE: RuleVerdict = { verdict: 'mismatch', mismatchKind: 'signature' };
+
+function weakVerdict(reasonCodes: readonly SymbolReasonCode[]): RuleVerdict {
+  return { verdict: 'unknown', reasonCodes };
+}
+
+/** A rule that ships in the committed curated baseline may keep its historical match behaviour. */
+function isCuratedRule(rule: NormalizedRule): boolean {
+  return rule.origin.some((origin) => origin.repository.startsWith('shannon:'));
+}
+
+/**
+ * Whether a rule's own policy allows dropping a candidate at this evidence level (§6.2).
+ *
+ * This answers only "may this rule be constant-filtered at all"; whether the sensitive input is
+ * actually constant is evaluated independently, so a single `never` rule can never be overridden by
+ * a permit from a sibling rule. Imported rules only ever filter on a symbol-confirmed signature; a
+ * Tree-sitter-only `context_supported` match may only filter for the committed curated baseline.
+ */
+function rulePermitsFilter(rule: NormalizedRule, confidence: MatchConfidence): boolean {
+  if (rule.constant_filter === 'never') return false;
+  if (confidence === 'name_only' || confidence === 'type_inferred') return false;
+  if (rule.constant_filter === 'format_aware') return rule.role === 'transform';
+  const target = rule.sensitive.target;
+  if (!(target === 'argument' || target === 'receiver' || target === 'annotation')) return false;
+  if (confidence === 'context_supported') return isCuratedRule(rule);
+  return confidence === 'exact_signature' || confidence === 'structural';
+}
+
+function observedTypes(ev: ReceiverEvidence): readonly string[] {
+  const seen = new Set<string>();
+  for (const type of [ev.declaringType, ev.fqcn]) {
+    if (type !== undefined && type.length > 0) seen.add(type);
+  }
+  return [...seen];
+}
+
+function ancestorsInclude(ev: ReceiverEvidence, ruleFqcn: string): boolean {
+  return [...ev.receiverAncestors, ...ev.declaringAncestors].some((ancestor) => ancestor === ruleFqcn);
+}
+
+/**
+ * Three-state verdict for an explicit *qualified* function_name query (§7.3): could this call be the
+ * named API? A call whose receiver/declaring type and complete ancestry are all proven to differ from
+ * the requested class is not a possible lead and must not be returned even as navigation. Anything
+ * not proven is `unknown` and stays a conservative navigation lead.
+ */
+function qualifiedApiVerdict(file: FileIndexEntry, site: RawSite, classPart: string): Verdict {
+  const ev = receiverEvidence(file, site);
+  if (ev.fqcn === undefined && ev.declaringType === undefined) return 'unknown';
+  const target = normalizeFqcn(classPart);
+  if (observedTypes(ev).some((type) => type === target)) return 'match';
+  if (ancestorsInclude(ev, target)) return 'match';
+  // Only a symbol-confirmed, completely-traversed hierarchy can prove non-inheritance.
+  if (ev.source === 'symbol' && ev.receiverHierarchyComplete && ev.declaringHierarchyComplete) return 'mismatch';
+  return 'unknown';
+}
+
+function evaluateCall(site: RawSite, file: FileIndexEntry, rule: NormalizedRule): RuleVerdict | undefined {
   if (rule.match.method === undefined || rule.match.method !== site.methodName) return undefined;
   if (rule.match.arity !== undefined && rule.match.arity !== site.argCount) return undefined;
-  const ruleClass = rule.match.class;
-  if (ruleClass === undefined) return { confidence: 'name_only' };
+
+  const cls = rule.match.class;
   const ruleFqcn = fullyQualifiedName(rule);
-  const resolved = resolveReceiver(file, site);
-  if (resolved === undefined) return { confidence: 'name_only', weak: true };
-  const api = ruleFqcn !== undefined ? `${ruleFqcn}.${site.methodName ?? ''}` : undefined;
-  if (ruleFqcn !== undefined && resolved.fqcn === ruleFqcn) {
-    const verdict = signatureVerdict(rule, site, file);
-    if (verdict === 'incompatible') return undefined;
-    // A fully-proven parameter list is `exact_signature`; a curated rule keeps its historical
-    // exact match; every other upstream rule degrades to `type_inferred` (retained, no filtering).
-    const exact = verdict === 'compatible' || (verdict === 'none' && isCuratedRule(rule));
-    return { confidence: exact ? 'exact_signature' : 'type_inferred', ...(api !== undefined && { resolvedApi: api }) };
+  if (cls === undefined || ruleFqcn === undefined) {
+    // A name-only rule can never classify an ordinary call; it is navigation evidence only.
+    return weakVerdict(['unresolved_symbol']);
   }
-  if (resolved.simple === ruleClass) {
-    // The receiver resolved to a *different* package. Without inheritance evidence this is no
-    // longer a strong match; an explicit `match_subtypes` rule may stay as a weak `name_only` one.
-    if (resolved.fqcn !== undefined && resolved.fqcnGuessed !== true) {
-      return rule.match.match_subtypes === true ? { confidence: 'name_only', weak: true } : undefined;
+
+  const normalizedRuleFqcn = normalizeFqcn(ruleFqcn);
+  const ev = receiverEvidence(file, site);
+  if (ev.source === 'none' || (ev.fqcn === undefined && ev.declaringType === undefined)) {
+    return weakVerdict(['unresolved_symbol']);
+  }
+
+  const observed = observedTypes(ev);
+  const subtypeRule = rule.match.match_subtypes === true;
+
+  let matchedType: string | undefined;
+  for (const type of observed) {
+    if (type === normalizedRuleFqcn) {
+      matchedType = type;
+      break;
     }
+  }
+  if (matchedType === undefined && subtypeRule && ancestorsInclude(ev, normalizedRuleFqcn)) {
+    matchedType = normalizedRuleFqcn;
+  }
+
+  if (matchedType === undefined) {
+    if (subtypeRule && !(ev.receiverHierarchyComplete && ev.declaringHierarchyComplete)) {
+      return weakVerdict(['unresolved_symbol', 'hierarchy_incomplete']);
+    }
+    return MISMATCH_TYPE;
+  }
+
+  const api =
+    ev.declaringType !== undefined
+      ? `${ev.declaringType}.${site.methodName ?? ''}`
+      : `${matchedType}.${site.methodName ?? ''}`;
+
+  if (ev.source === 'symbol') {
+    const signature = symbolSignatureVerdict(ev, rule);
+    if (signature === 'incompatible') return MISMATCH_SIGNATURE;
+    // A curated rule with no declared signature keeps its historical match: the symbol solver named
+    // the real method, so its sensitive position is known even without a signature to compare.
+    const exact = signature === 'compatible' || (signature === 'none' && isCuratedRule(rule));
+    const confidence: MatchConfidence = exact ? 'exact_signature' : 'type_inferred';
     return {
-      confidence: 'type_inferred',
-      ...(resolved.fqcn !== undefined && { resolvedApi: `${resolved.fqcn}.${site.methodName ?? ''}` }),
+      verdict: 'match',
+      confidence,
+      resolvedApi: api,
+      permit: rulePermitsFilter(rule, confidence),
     };
   }
-  return undefined;
+
+  // Tree-sitter context evidence: strong enough to classify, but the signature stays unproven.
+  const signature = contextSignatureVerdict(rule, site, file);
+  if (signature === 'incompatible') return MISMATCH_SIGNATURE;
+  return {
+    verdict: 'match',
+    confidence: 'context_supported',
+    resolvedApi: api,
+    // Imported rules must not constant-filter on Tree-sitter evidence; the curated baseline may.
+    permit: isCuratedRule(rule) && rulePermitsFilter(rule, 'exact_signature'),
+  };
 }
 
-function matchConstructor(site: RawSite, file: FileIndexEntry, rule: NormalizedRule): SiteMatch | undefined {
-  if (rule.match.class === undefined || site.typeName === undefined) return undefined;
-  const resolved = resolveType(file, site.typeName);
+function evaluateConstructor(site: RawSite, file: FileIndexEntry, rule: NormalizedRule): RuleVerdict | undefined {
+  if (rule.match.class === undefined) return undefined;
   const ruleFqcn = fullyQualifiedName(rule);
-  if (resolved.fqcn !== undefined && ruleFqcn !== undefined && resolved.fqcn === ruleFqcn) {
-    const verdict = signatureVerdict(rule, site, file);
-    if (verdict === 'incompatible') return undefined;
-    const exact = verdict === 'compatible' || (verdict === 'none' && isCuratedRule(rule));
-    return { confidence: exact ? 'exact_signature' : 'type_inferred', resolvedApi: ruleFqcn };
+  if (ruleFqcn === undefined) return undefined;
+  const normalizedRuleFqcn = normalizeFqcn(ruleFqcn);
+
+  const symbol = site.symbolEvidence;
+  const symbolDeclaring = symbol?.declaringType !== undefined ? normalizeFqcn(symbol.declaringType) : undefined;
+  const context = site.typeName !== undefined ? resolveContextType(file, site.typeName) : undefined;
+  const observed = symbolDeclaring ?? context?.fqcn;
+  if (observed === undefined) {
+    if (rule.match.match_subtypes === true) return weakVerdict(['unresolved_symbol', 'hierarchy_incomplete']);
+    return weakVerdict(['unresolved_symbol']);
   }
-  if (resolved.simple === rule.match.class) {
-    if (resolved.fqcn !== undefined && resolved.fqcnGuessed !== true) {
-      return rule.match.match_subtypes === true ? { confidence: 'name_only', weak: true } : undefined;
-    }
-    return { confidence: 'type_inferred', ...(resolved.fqcn !== undefined && { resolvedApi: resolved.fqcn }) };
+  // Constructors never inherit: only the instantiated type itself matches.
+  if (observed !== normalizedRuleFqcn) return MISMATCH_TYPE;
+
+  const api = normalizedRuleFqcn;
+  if (symbol !== undefined && symbol.declaringType !== undefined) {
+    const ev = receiverEvidence(file, site);
+    const signature = symbolSignatureVerdict(ev, rule);
+    if (signature === 'incompatible') return MISMATCH_SIGNATURE;
+    const exact = signature === 'compatible' || (signature === 'none' && isCuratedRule(rule));
+    const confidence: MatchConfidence = exact ? 'exact_signature' : 'type_inferred';
+    return {
+      verdict: 'match',
+      confidence,
+      resolvedApi: api,
+      permit: rulePermitsFilter(rule, confidence),
+    };
   }
-  return undefined;
+  const signature = contextSignatureVerdict(rule, site, file);
+  if (signature === 'incompatible') return MISMATCH_SIGNATURE;
+  return {
+    verdict: 'match',
+    confidence: 'context_supported',
+    resolvedApi: api,
+    permit: isCuratedRule(rule) && rulePermitsFilter(rule, 'exact_signature'),
+  };
 }
 
-function matchAnnotation(site: RawSite, rule: NormalizedRule): SiteMatch | undefined {
+function evaluateAnnotation(site: RawSite, rule: NormalizedRule): RuleVerdict | undefined {
   if (rule.match.annotation_name === undefined || site.annotationName === undefined) return undefined;
   if (rule.match.annotation_name !== site.annotationName) return undefined;
-  return { confidence: 'structural' };
+  return {
+    verdict: 'match',
+    confidence: 'structural',
+    permit: rulePermitsFilter(rule, 'structural'),
+  };
 }
 
-function matchSite(site: RawSite, file: FileIndexEntry, rule: NormalizedRule): SiteMatch | undefined {
+function evaluateSite(site: RawSite, file: FileIndexEntry, rule: NormalizedRule): RuleVerdict | undefined {
   switch (rule.match.kind) {
     case 'method_call':
-      return site.kind === 'call' ? matchCall(site, file, rule) : undefined;
+      return site.kind === 'call' ? evaluateCall(site, file, rule) : undefined;
     case 'constructor':
-      return site.kind === 'constructor' ? matchConstructor(site, file, rule) : undefined;
+      return site.kind === 'constructor' ? evaluateConstructor(site, file, rule) : undefined;
     case 'annotation':
-      return site.kind === 'annotation' ? matchAnnotation(site, rule) : undefined;
+      return site.kind === 'annotation' ? evaluateAnnotation(site, rule) : undefined;
     default:
       return undefined;
   }
 }
+
+// --- Candidate shaping ---------------------------------------------------------------------
 
 function functionText(site: RawSite): string {
   if (site.kind === 'call') {
@@ -368,7 +604,7 @@ function truncateCode(code: string): string {
 interface MutableCandidate {
   role: CandidateRole;
   vulnerabilityTypes: Set<VulnerabilityType>;
-  category: string;
+  categories: Set<string>;
   file: string;
   line: number;
   column: number;
@@ -387,23 +623,18 @@ function constantStateFor(rule: NormalizedRule, site: RawSite, file: FileIndexEn
     return evaluateFormatTransform(site, file).state;
   }
   if (rule.constant_filter === 'never' && rule.sensitive.target === 'argument') {
-    // Still report the informational state for never-filtered argument rules.
     return constStateFromEval(evaluateSensitive(rule, site, file).details[0] ?? { state: 'dynamic' });
   }
   return evaluateSensitive(rule, site, file).state;
 }
 
-/** Whether a rule's own policy allows dropping a candidate for this site. */
-function rulePermitsFilter(rule: NormalizedRule, confidence: MatchConfidence): boolean {
-  if (rule.constant_filter === 'never') return false;
-  // §6.2: a match whose overload/parameter types are only inferred must not enable filtering.
-  if (confidence === 'name_only' || confidence === 'type_inferred') return false;
-  if (rule.constant_filter === 'format_aware') return rule.role === 'transform';
-  const target = rule.sensitive.target;
-  return target === 'argument' || target === 'receiver' || target === 'annotation';
-}
-
-/** Whether the rule's own sensitive input(s) are provably constant at this site. */
+/**
+ * Whether the rule's own sensitive input(s) are provably constant at this site.
+ *
+ * This is deliberately independent of {@link rulePermitsFilter}: a candidate is dropped only when at
+ * least one rule permits filtering *and* every matching rule's sensitive input is constant, so a
+ * `never` rule's dynamic input correctly keeps the call.
+ */
 function sensitiveIsConstant(
   rule: NormalizedRule,
   site: RawSite,
@@ -419,11 +650,6 @@ function sensitiveIsConstant(
   return evaluation.state === 'constant' && evaluation.details.length > 0;
 }
 
-/** Site identity shared by every rule that matches the same role at the same call. */
-function siteFilterKey(role: RuleRole, filePath: string, site: RawSite): string {
-  return `${role}|${filePath}|${site.line}|${site.column}|${functionText(site)}`;
-}
-
 function roleRank(role: CandidateRole, type: VulnerabilityType): number {
   const order: readonly CandidateRole[] =
     type === 'auth' || type === 'authz'
@@ -436,6 +662,8 @@ function candidateId(role: CandidateRole, file: string, line: number, column: nu
   return `${role}:${file}:${line}:${column}:${fn}`;
 }
 
+// --- Collect options / result --------------------------------------------------------------
+
 export interface CollectOptions {
   readonly type: VulnerabilityType;
   readonly functionName?: string;
@@ -443,9 +671,16 @@ export interface CollectOptions {
 
 export interface CollectResult {
   readonly ordered: readonly SecurityCandidate[];
+  readonly unresolved: readonly UnresolvedCandidate[];
   readonly matchedBeforeFilter: number;
   readonly filteredConstant: number;
   readonly excludedDuplicates: number;
+  readonly classifiedTotal: number;
+  readonly unclassifiedTotal: number;
+  readonly rejectedTypeMismatch: number;
+  readonly rejectedSignatureMismatch: number;
+  readonly filteredLowConfidence: number;
+  readonly byConfidence: Readonly<Record<MatchConfidence, number>>;
 }
 
 interface FunctionQuery {
@@ -482,11 +717,63 @@ function ruleMatchesFunctionQuery(rule: NormalizedRule, query: FunctionQuery): b
   return false;
 }
 
+interface RuleLookup {
+  readonly byMethod: ReadonlyMap<string, readonly NormalizedRule[]>;
+  readonly byConstructor: ReadonlyMap<string, readonly NormalizedRule[]>;
+  readonly byAnnotation: ReadonlyMap<string, readonly NormalizedRule[]>;
+}
+
+function buildRuleLookup(rules: readonly NormalizedRule[]): RuleLookup {
+  const byMethod = new Map<string, NormalizedRule[]>();
+  const byConstructor = new Map<string, NormalizedRule[]>();
+  const byAnnotation = new Map<string, NormalizedRule[]>();
+  const push = (map: Map<string, NormalizedRule[]>, key: string, rule: NormalizedRule): void => {
+    const existing = map.get(key);
+    if (existing === undefined) map.set(key, [rule]);
+    else if (!existing.includes(rule)) existing.push(rule);
+  };
+  for (const rule of rules) {
+    const { kind, method, class: cls, annotation_name } = rule.match;
+    if (kind === 'method_call' && method !== undefined) push(byMethod, method, rule);
+    if (kind === 'constructor' && cls !== undefined) push(byConstructor, cls, rule);
+    if (kind === 'annotation' && annotation_name !== undefined) push(byAnnotation, annotation_name, rule);
+  }
+  return { byMethod, byConstructor, byAnnotation };
+}
+
+function rulesForSite(lookup: RuleLookup, site: RawSite): readonly NormalizedRule[] {
+  if (site.kind === 'call' && site.methodName !== undefined) return lookup.byMethod.get(site.methodName) ?? [];
+  if (site.kind === 'constructor' && site.typeName !== undefined) {
+    const simple = site.typeName.slice(site.typeName.lastIndexOf('.') + 1);
+    return lookup.byConstructor.get(simple) ?? [];
+  }
+  if (site.kind === 'annotation' && site.annotationName !== undefined) {
+    return lookup.byAnnotation.get(site.annotationName) ?? [];
+  }
+  return [];
+}
+
 interface MatchedSite {
   readonly rule: NormalizedRule;
-  readonly match: SiteMatch;
+  readonly verdict: RuleVerdict;
   readonly file: FileIndexEntry;
   readonly site: RawSite;
+}
+
+interface UnresolvedAccumulator {
+  file: string;
+  line: number;
+  column: number;
+  symbol?: string;
+  function: string;
+  code: string;
+  kind: RawSite['kind'];
+  possibleRuleIds: Set<string>;
+  reasonCodes: Set<string>;
+}
+
+function siteFilterKey(role: RuleRole, filePath: string, site: RawSite): string {
+  return `${role}|${filePath}|${site.line}|${site.column}|${functionText(site)}`;
 }
 
 /**
@@ -495,38 +782,71 @@ interface MatchedSite {
  * A site may be described by several rules (curated plus imported, or several upstream overloads).
  * The candidate is dropped **only** when at least one rule permits filtering *and* every matching
  * rule's own sensitive input is provably constant. A single rule with a dynamic or unprovable
- * sensitive input therefore keeps the candidate, so no rule's constant folding can hide another
- * rule's live input.
+ * sensitive input therefore keeps the candidate.
  */
 function collectClassified(
-  rules: readonly NormalizedRule[],
+  lookup: RuleLookup,
   index: RawIndexFile,
   out: MutableCandidate[],
-  counters: { matched: number; filtered: number },
+  unresolved: Map<string, UnresolvedAccumulator>,
+  counters: {
+    matched: number;
+    filtered: number;
+    rejectedType: number;
+    rejectedSignature: number;
+    lowConfidence: number;
+  },
   mode: 'recall' | 'function',
   classifiedKeys: Set<string>,
 ): void {
   const groups = new Map<string, { entries: MatchedSite[]; permits: boolean; allConstant: boolean }>();
-  for (const rule of rules) {
-    for (const file of index.files) {
-      for (const site of file.sites) {
-        const match = matchSite(site, file, rule);
-        if (match === undefined) continue;
-        // In function-name search, a receiver-type-unproven call is reported as `unclassified`
-        // instead of being attributed to a well-known API.
-        if (match.weak === true && mode === 'function') continue;
+
+  for (const file of index.files) {
+    for (const site of file.sites) {
+      if (site.kind === 'method_declaration') continue;
+      const candidates = rulesForSite(lookup, site);
+      if (candidates.length === 0) continue;
+      for (const rule of candidates) {
+        const verdict = evaluateSite(site, file, rule);
+        if (verdict === undefined) continue;
+        if (verdict.verdict === 'mismatch') {
+          if (verdict.mismatchKind === 'signature') counters.rejectedSignature += 1;
+          else counters.rejectedType += 1;
+          continue;
+        }
+        if (verdict.verdict === 'unknown') {
+          counters.lowConfidence += 1;
+          if (mode === 'recall') {
+            const key = `${file.path}|${site.line}|${site.column}|${site.kind}|${functionText(site)}`;
+            const entry = unresolved.get(key) ?? {
+              file: file.path,
+              line: site.line,
+              column: site.column,
+              ...(site.symbol !== undefined && { symbol: site.symbol }),
+              function: functionText(site),
+              code: truncateCode(site.code),
+              kind: site.kind,
+              possibleRuleIds: new Set<string>(),
+              reasonCodes: new Set<string>(),
+            };
+            entry.possibleRuleIds.add(rule.id);
+            for (const code of verdict.reasonCodes ?? []) entry.reasonCodes.add(code);
+            unresolved.set(key, entry);
+          }
+          continue;
+        }
         counters.matched += 1;
-        // A rule attribution (even when the candidate is then constant-filtered) means the call is
-        // not "unclassified"; record it so function-name search does not double-report it.
-        classifiedKeys.add(`${file.path}|${site.line}|${site.column}|${site.methodName ?? ''}`);
+        if (mode === 'function' && site.kind === 'call') {
+          classifiedKeys.add(`${file.path}|${site.line}|${site.column}|${site.methodName ?? ''}`);
+        }
+        const permits = verdict.permit === true;
+        const constant = sensitiveIsConstant(rule, site, file, verdict.confidence ?? 'type_inferred');
         const key = siteFilterKey(rule.role, file.path, site);
-        const permits = rulePermitsFilter(rule, match.confidence);
-        const constant = sensitiveIsConstant(rule, site, file, match.confidence);
         const existing = groups.get(key);
         if (existing === undefined) {
-          groups.set(key, { entries: [{ rule, match, file, site }], permits, allConstant: constant });
+          groups.set(key, { entries: [{ rule, verdict, file, site }], permits, allConstant: constant });
         } else {
-          existing.entries.push({ rule, match, file, site });
+          existing.entries.push({ rule, verdict, file, site });
           existing.permits = existing.permits || permits;
           existing.allConstant = existing.allConstant && constant;
         }
@@ -539,18 +859,18 @@ function collectClassified(
       counters.filtered += group.entries.length;
       continue;
     }
-    for (const { rule, match, file, site } of group.entries) {
+    for (const { rule, verdict, file, site } of group.entries) {
       out.push({
         role: rule.role,
         vulnerabilityTypes: new Set(rule.vulnerability_types),
-        category: rule.category,
+        categories: new Set([rule.category]),
         file: file.path,
         line: site.line,
         column: site.column,
         ...(site.symbol !== undefined && { symbol: site.symbol }),
         function: functionText(site),
-        ...(match.resolvedApi !== undefined && { resolvedApi: match.resolvedApi }),
-        confidence: match.confidence,
+        ...(verdict.resolvedApi !== undefined && { resolvedApi: verdict.resolvedApi }),
+        confidence: verdict.confidence ?? 'type_inferred',
         code: truncateCode(site.code),
         constantState: constantStateFor(rule, site, file),
         reason: rule.reason,
@@ -578,6 +898,11 @@ function collectUnclassified(
         if (!matches) continue;
       } else if (site.kind === 'call') {
         if (site.methodName !== methodName) continue;
+        // §7.3: a fully-qualified API query drops calls whose type is proven incompatible; a simple
+        // name (no class, or an unqualified classPart) stays a pure same-name navigation search.
+        if (query.classPart?.includes('.') && qualifiedApiVerdict(file, site, query.classPart) === 'mismatch') {
+          continue;
+        }
         const key = `${file.path}|${site.line}|${site.column}|${site.methodName ?? ''}`;
         if (classifiedKeys.has(key)) continue;
       } else {
@@ -586,7 +911,7 @@ function collectUnclassified(
       out.push({
         role: 'unclassified',
         vulnerabilityTypes: new Set([type]),
-        category: 'custom_function',
+        categories: new Set(['custom_function']),
         file: file.path,
         line: site.line,
         column: site.column,
@@ -614,11 +939,12 @@ function mergeDuplicates(candidates: MutableCandidate[]): { merged: MutableCandi
     }
     excluded += 1;
     for (const vt of candidate.vulnerabilityTypes) existing.vulnerabilityTypes.add(vt);
+    for (const category of candidate.categories) existing.categories.add(category);
     for (const id of candidate.ruleIds) if (!existing.ruleIds.includes(id)) existing.ruleIds.push(id);
-    if (CONFIDENCE_RANK[candidate.confidence] < CONFIDENCE_RANK[existing.confidence]) {
+    if (EVIDENCE_RANK[candidate.confidence] < EVIDENCE_RANK[existing.confidence]) {
       existing.confidence = candidate.confidence;
-      if (candidate.resolvedApi !== undefined) existing.resolvedApi = candidate.resolvedApi;
     }
+    if (candidate.resolvedApi !== undefined) existing.resolvedApi = candidate.resolvedApi;
     if (existing.constantState === 'unknown' && candidate.constantState !== 'unknown') {
       existing.constantState = candidate.constantState;
     }
@@ -630,8 +956,9 @@ function orderGroup(list: MutableCandidate[], type: VulnerabilityType): MutableC
   const preference = CATEGORY_PREFERENCES[type];
   const groups = new Map<string, MutableCandidate[]>();
   for (const candidate of list) {
-    const bucket = groups.get(candidate.category);
-    if (bucket === undefined) groups.set(candidate.category, [candidate]);
+    const category = [...candidate.categories].sort()[0] ?? 'custom_function';
+    const bucket = groups.get(category);
+    if (bucket === undefined) groups.set(category, [candidate]);
     else bucket.push(candidate);
   }
   const categoryRank = (category: string): number => {
@@ -648,11 +975,11 @@ function orderGroup(list: MutableCandidate[], type: VulnerabilityType): MutableC
     bucket.sort((a, b) => {
       const role = roleRank(a.role, type) - roleRank(b.role, type);
       if (role !== 0) return role;
-      const confidence = CONFIDENCE_RANK[a.confidence] - CONFIDENCE_RANK[b.confidence];
+      const confidence = EVIDENCE_RANK[a.confidence] - EVIDENCE_RANK[b.confidence];
       if (confidence !== 0) return confidence;
       if (a.file !== b.file) return a.file < b.file ? -1 : 1;
       if (a.line !== b.line) return a.line - b.line;
-      if (a.column !== b.column) return a.column - b.column;
+      if ((a.column ?? 0) !== (b.column ?? 0)) return (a.column ?? 0) - (b.column ?? 0);
       return a.function < b.function ? -1 : a.function > b.function ? 1 : 0;
     });
   }
@@ -672,15 +999,27 @@ function orderGroup(list: MutableCandidate[], type: VulnerabilityType): MutableC
   return result;
 }
 
+/** Order classified candidates by evidence tier, then by the existing category round-robin. */
+function orderByEvidence(list: MutableCandidate[], type: VulnerabilityType): MutableCandidate[] {
+  const buckets: MutableCandidate[][] = [[], [], [], [], []];
+  for (const candidate of list) buckets[EVIDENCE_RANK[candidate.confidence]]?.push(candidate);
+  const result: MutableCandidate[] = [];
+  for (const bucket of buckets) {
+    if (bucket.length > 0) result.push(...orderGroup(bucket, type));
+  }
+  return result;
+}
+
 function toCandidate(mutable: MutableCandidate): SecurityCandidate {
   const vulnerabilityTypes = [...mutable.vulnerabilityTypes].sort(
     (a, b) => SOURCE_ORDER.indexOf(a) - SOURCE_ORDER.indexOf(b),
   );
+  const categories = [...mutable.categories].sort();
   return {
     id: candidateId(mutable.role, mutable.file, mutable.line, mutable.column, mutable.function),
     role: mutable.role,
     vulnerability_types: vulnerabilityTypes,
-    category: mutable.category,
+    category: categories[0] ?? 'custom_function',
     file: mutable.file,
     line: mutable.line,
     column: mutable.column,
@@ -692,34 +1031,82 @@ function toCandidate(mutable: MutableCandidate): SecurityCandidate {
     constant_state: mutable.constantState,
     reason: mutable.reason,
     rule_ids: [...mutable.ruleIds].sort(),
+    ...(categories.length > 1 && { matched_categories: categories }),
   };
+}
+
+function toUnresolved(accumulator: UnresolvedAccumulator): UnresolvedCandidate {
+  const possibleRuleIds = [...accumulator.possibleRuleIds].sort();
+  return {
+    id: `unclassified:${accumulator.file}:${accumulator.line}:${accumulator.column}:${accumulator.function}`,
+    role: 'unclassified',
+    confidence: 'name_only',
+    file: accumulator.file,
+    line: accumulator.line,
+    column: accumulator.column,
+    ...(accumulator.symbol !== undefined && { containing_symbol: accumulator.symbol }),
+    function: accumulator.function,
+    code: accumulator.code,
+    reason_codes: [...accumulator.reasonCodes].sort(),
+    possible_rule_count: possibleRuleIds.length,
+    ...(possibleRuleIds.length > 0 && { possible_rule_ids: possibleRuleIds }),
+  };
+}
+
+function compareUnresolved(a: UnresolvedCandidate, b: UnresolvedCandidate): number {
+  if (a.file !== b.file) return a.file < b.file ? -1 : 1;
+  if (a.line !== b.line) return a.line - b.line;
+  if ((a.column ?? 0) !== (b.column ?? 0)) return (a.column ?? 0) - (b.column ?? 0);
+  return a.function < b.function ? -1 : a.function > b.function ? 1 : 0;
 }
 
 /** Collect, filter, de-duplicate, and deterministically order every candidate for a query. */
 export function collectCandidates(index: RawIndexFile, ruleSet: LoadedRuleSet, options: CollectOptions): CollectResult {
-  const counters = { matched: 0, filtered: 0 };
+  const counters = { matched: 0, filtered: 0, rejectedType: 0, rejectedSignature: 0, lowConfidence: 0 };
   const matched: MutableCandidate[] = [];
+  const unresolvedAcc = new Map<string, UnresolvedAccumulator>();
   const classifiedKeys = new Set<string>();
 
-  if (options.functionName !== undefined && options.functionName.trim().length > 0) {
-    const query = parseFunctionQuery(options.functionName);
+  const isFunctionQuery = options.functionName !== undefined && options.functionName.trim().length > 0;
+  if (isFunctionQuery) {
+    const query = parseFunctionQuery(options.functionName as string);
     const rules = ruleSet.rules.filter((rule) => ruleMatchesFunctionQuery(rule, query));
-    collectClassified(rules, index, matched, counters, 'function', classifiedKeys);
+    collectClassified(buildRuleLookup(rules), index, matched, unresolvedAcc, counters, 'function', classifiedKeys);
     collectUnclassified(index, query, options.type, matched, classifiedKeys);
   } else {
     const rules = ruleSet.rules.filter((rule) => rule.vulnerability_types.includes(options.type));
-    collectClassified(rules, index, matched, counters, 'recall', classifiedKeys);
+    collectClassified(buildRuleLookup(rules), index, matched, unresolvedAcc, counters, 'recall', classifiedKeys);
   }
 
   const { merged, excluded } = mergeDuplicates(matched);
   const classified = merged.filter((candidate) => candidate.role !== 'unclassified');
   const unclassified = merged.filter((candidate) => candidate.role === 'unclassified');
-  const ordered = [...orderGroup(classified, options.type), ...orderGroup(unclassified, options.type)].map(toCandidate);
+  const ordered = [...orderByEvidence(classified, options.type), ...orderGroup(unclassified, options.type)].map(
+    toCandidate,
+  );
+
+  const byConfidence: Record<MatchConfidence, number> = {
+    exact_signature: 0,
+    type_inferred: 0,
+    context_supported: 0,
+    structural: 0,
+    name_only: 0,
+  };
+  for (const candidate of ordered) byConfidence[candidate.confidence] += 1;
+
+  const unresolved = [...unresolvedAcc.values()].map(toUnresolved).sort(compareUnresolved);
 
   return {
     ordered,
+    unresolved,
     matchedBeforeFilter: counters.matched,
     filteredConstant: counters.filtered,
     excludedDuplicates: excluded,
+    classifiedTotal: classified.length,
+    unclassifiedTotal: unclassified.length,
+    rejectedTypeMismatch: counters.rejectedType,
+    rejectedSignatureMismatch: counters.rejectedSignature,
+    filteredLowConfidence: counters.lowConfidence,
+    byConfidence,
   };
 }

@@ -51,6 +51,7 @@ Thumbs.db
 # Keep apps/cli/package.json so pnpm workspaces resolve
 apps/cli/src/
 **/dist/
+**/target/
 apps/cli/infra/
 apps/cli/tsconfig.json
 apps/cli/tsdown.config.ts

@@ -81,6 +81,11 @@ const lines = {
   restTemplate: await lineOf(ssrf, 'restTemplate.getForObject(target, String.class)'),
 };
 
+// This legacy recall test drives the Tree-sitter evidence path deterministically, so it disables the
+// optional JavaParser/Symbol-Solver pass; real type resolution is covered separately by
+// scripts/test-java-security-symbol-resolver.mjs. With the solver off the snapshot reports
+// symbol_status=disabled and the overall scan status is unchanged.
+process.env.SHANNON_SECURITY_CANDIDATES_SYMBOL_SOLVER_ENABLED = 'false';
 const config = loadSecurityCandidatesConfig();
 const query = (input) => findSecurityCandidates(input, { sourceDir: dir, config });
 
@@ -141,8 +146,14 @@ const ok = (condition, message) => {
   const authz = await query({ vulnerability_type: 'authz', limit: 100 });
   const role = at(authz.candidates, handler, lines.isUserInRole);
   ok(role !== undefined && role.role === 'security_boundary', 'isUserInRole is an authz boundary');
+  // §6.1: a method-name-only rule (no package/class) can no longer classify an unproven receiver;
+  // it must stay reachable as unclassified navigation instead of being dropped.
   const named = at(authz.candidates, handler, lines.hasRole);
-  ok(named !== undefined && named.role === 'security_boundary', 'hasRole with a fixed role is retained');
+  ok(named === undefined, 'a method-name-only rule no longer classifies an unproven receiver');
+  const namedNav = await query({ vulnerability_type: 'authz', limit: 100, function_name: 'hasRole' });
+  const navHit = at(namedNav.candidates, handler, lines.hasRole);
+  ok(navHit !== undefined && navHit.role === 'unclassified', 'hasRole stays reachable as unclassified navigation');
+  ok(navHit.rule_ids.length === 0 && navHit.confidence === 'name_only', 'hasRole navigation carries no rule ids');
 }
 
 // --- §6.4: String.format transform -----------------------------------------------------------
@@ -283,7 +294,12 @@ const ok = (condition, message) => {
   ok(artifactCandidates === direct.returned, 'the artifact lists every candidate on the page');
   ok(artifact.includes('status=complete'), 'the artifact keeps the header line');
   ok(!inline.includes('…(truncated)'), 'inline text is not truncated when the artifact is written');
-  ok(inline.length < artifact.length, 'inline preview is smaller than the artifact');
+  // The inline preview is capped to a fixed number of classified candidates; the artifact holds all.
+  const inlineClassified = inline
+    .split('\n')
+    .filter((line) => line.startsWith('- ') && !line.includes('[unclassified')).length;
+  ok(inlineClassified === Math.min(direct.returned, 8), 'inline preview caps the classified list');
+  ok(artifactCandidates > inlineClassified, 'the artifact carries candidates cut from the inline preview');
   ok(inline.includes('results_file='), 'inline text points at the artifact');
   ok(inline.includes('hint:'), 'inline text tells the agent to read the artifact');
   ok(
@@ -306,7 +322,10 @@ const ok = (condition, message) => {
   await writeFile(blocker, 'x');
   const fallbackTool = createSecurityCandidatesTool(toolDir, { outputDir: blocker });
   const fallback = await fallbackTool.execute('call-3', { vulnerability_type: 'injection', limit: 100 });
-  ok(fallback.details === undefined, 'a failed artifact write reports no results_file');
+  ok(
+    fallback.details !== undefined && fallback.details.results_file === undefined,
+    'a failed artifact write reports no results_file',
+  );
   ok(
     fallback.content[0].text.includes('failed to write full result artifact'),
     'a failed artifact write is disclosed in the inline warnings',
@@ -371,14 +390,19 @@ const ok = (condition, message) => {
   ok(at(xss.candidates, taieFile, sourceLines[0]) !== undefined, 'T21 a remote source also surfaces under xss');
 }
 
-// --- T04: a match_subtypes rule degrades to a weak name-only match -----------------------------
+// --- T04 (updated): a match_subtypes rule must not classify an unproven receiver ----------------
+// §6.1 / §11.1: without positive inheritance evidence a same-simple-name call is no longer admitted
+// to the ordinary main stream as a name_only match; it stays reachable as unclassified navigation
+// that carries no rule ids and is never promoted to a proven API.
 {
   const loaderLine = await lineOf(shadow, 'loader.getResourceAsStream(name)');
   const injection = await query({ vulnerability_type: 'injection', limit: 100 });
-  const weak = at(injection.candidates, shadow, loaderLine);
-  ok(weak !== undefined, 'T04 a match_subtypes rule keeps a same-simple-name call');
-  ok(weak.confidence === 'name_only', 'T04 the retained match is a weak name-only match');
-  ok(weak.resolved_api === undefined && weak.rule_ids.length > 0, 'T04 it is never promoted to a proven API');
+  ok(at(injection.candidates, shadow, loaderLine) === undefined, 'T04 name_only never pollutes the class stream');
+  const byName = await query({ vulnerability_type: 'injection', limit: 100, function_name: 'getResourceAsStream' });
+  const nav = at(byName.candidates, shadow, loaderLine);
+  ok(nav !== undefined, 'T04 the same-simple-name call stays reachable for a function_name query');
+  ok(nav.role === 'unclassified' && nav.rule_ids.length === 0, 'T04 the navigable match carries no rule ids');
+  ok(nav.confidence === 'name_only' && nav.resolved_api === undefined, 'T04 it is never promoted to a proven API');
 }
 
 // --- T18: a same-named custom type is not promoted to a known API ------------------------------
@@ -482,13 +506,18 @@ const ok = (condition, message) => {
   ok(ssrfBlock.includes('results_file='), 'T30 the block carries the tool result, not a re-derivation');
   ok(!ssrfBlock.includes('rule_version='), 'T30 the model-facing block never leaks the §9 rule identity');
   ok(!ssrfBlock.includes('snapshot_id='), 'T30 the model-facing block never leaks the §9 snapshot id');
+  ok(
+    !ssrfBlock.includes('unresolved_preview') && !ssrfBlock.includes('[unclassified/name_only]'),
+    'T30 the prefetch never injects the unresolved navigation body (only counts/paths)',
+  );
   ok(events.length === 1 && events[0].event === 'security_candidates_call', 'T30 the prefetch emits one §9 call record');
   ok(events[0].query_type === 'ssrf' && events[0].stage === 'pre-recon' && events[0].run_id === 'run-1', 'T30 the call record carries the prefetch context');
   const ssrfArtifact = await readFile(path.join(dir, `${SECURITY_CANDIDATES_RESULTS_SUBDIR}/ssrf.txt`), 'utf8');
   ok(ssrfArtifact.includes('status='), 'T30 the prefetched artifact is the same full page the tool writes');
 
   const broadBlock = await prefetch({ description: 'architecture scanner', prompt: 'Map the tech stack.' });
-  const broadFiles = broadBlock.match(/results_file=/g) ?? [];
+  // Count only the primary results_file, never the navigation-only unresolved_results_file.
+  const broadFiles = broadBlock.match(/\bresults_file=/g) ?? [];
   ok(broadFiles.length === 5, 'T30 a keyword-less role prefetches all five classes');
 
   // T31: the disable switch turns the prefetch into a no-op.

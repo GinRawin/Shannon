@@ -28,13 +28,22 @@ Input:
 }
 ```
 
-Output (inline to the agent): `status` (`complete | partial | unavailable | invalid_cursor`), the
-`results_file` path, a `results_count` line, a short preview, `next_cursor`, and `warnings`. The full
-result is the file at `results_file` (target-relative POSIX path), which contains the header line plus
-every candidate on the page. Each candidate carries `role`, `vulnerability_types`, `category`, `file`
-(source-root-relative POSIX path), `line`, `column`, `containing_symbol`, `function`, `resolved_api`,
-`confidence`, `code`, `constant_state`, `reason`, and `rule_ids`. If the artifact cannot be written,
-the tool falls back to the previous capped inline list with a warning.
+Output (inline to the agent): `status` (`complete | partial | unavailable | invalid_cursor`), a
+`symbol_status` line, the `results_file` path, a `results_count` line, a short preview, `next_cursor`,
+and `warnings`. The full result is the file at `results_file` (target-relative POSIX path), which
+contains the header line plus every candidate on the page. Each candidate carries `role`,
+`vulnerability_types`, `category`, `file` (source-root-relative POSIX path), `line`, `column`,
+`containing_symbol`, `function`, `resolved_api`, `confidence`, `code`, `constant_state`, `reason`,
+`rule_ids`, and the optional `matched_categories`. If the artifact cannot be written, the tool falls
+back to a capped inline list with a warning.
+
+For an ordinary category query (`function_name` omitted) the page holds **only** candidates with type
+or structural evidence (`exact_signature`, `type_inferred`, `context_supported`, `structural`); a
+name-only call is never on a page. It is instead written to a second, independent navigation artifact
+at `unresolved_results_file` (`<vulnerability_type>-<hash>_unresolved.txt`), together with
+`unresolved_total`, `unresolved_written` and `unresolved_truncated` in the summary. That file is
+**navigation only** — it is not a Source/Sink verdict, is never injected into a sub-agent prompt, and
+never enters the report. See *Type resolution and result split* below.
 
 ### Function-name search
 
@@ -46,11 +55,42 @@ the tool falls back to the previous capped inline list with a warning.
 - A project method absent from the dictionary (e.g. `executeSql`) is returned as `unclassified`.
 - Language-specific API names are never auto-aliased (there is no `sprintf` → `String.format` bridge).
 
+A function-name query may put its `unclassified` leads on its own page (that is its purpose: the agent
+named the API). Those leads never appear in an ordinary category page and never reach the automatic
+prefetch body. If a call was proven to be a *different* type, it is dropped from a fully-qualified API
+query rather than shown as a possible match.
+
 ### Confidence tiers
 
-`exact_signature` > `structural` > `type_inferred` > `name_only`. A same-named call is never promoted
-to a well-known API: with only a method name and no type evidence it stays `name_only` (and is
-`unclassified` during a function-name search).
+Admission is decided by *evidence strength*, not by method name:
+
+`exact_signature` (resolved declaring type + complete compatible signature) > `type_inferred`
+(resolved receiver/declaring/ancestor type, method name matches, no contradiction) > `structural`
+(existing framework annotation structure) > `context_supported` (not fully solved, but the
+Tree-sitter index gives a direct, unambiguous receiver type from a declaration/import/FQCN) >
+`name_only` (name alone — navigation, never classified).
+
+A same-named call is never promoted to a well-known API. `name_only` never enters an ordinary
+category page; it stays reachable as `unclassified` navigation (its own page for a function-name
+query, the `_unresolved` artifact for a category query). Conversely a call proven *incompatible* with a
+rule (`mismatch`) is dropped for that rule and is not written as its unresolved lead.
+
+### Type resolution and result split
+
+An optional, offline **JavaParser + Symbol Solver** pass (module
+`tools/java-security-symbol-resolver`, pinned `javaparser-symbol-solver-core 3.28.2`) resolves the
+declaring type, receiver type, parameter signature, varargs flag and (bounded) ancestor hierarchy for
+each call site Tree-sitter already located and the rule set names. It runs **once per snapshot** as a
+single trusted subprocess (`spawn`, `shell:false`, scrubbed environment, `-Xmx` heap cap, wall-clock
+timeout); it never compiles or runs the target, never downloads target dependencies, never uses the
+network, and never loads target classes — third-party JARs are read through `JarTypeSolver`, and
+`~/.m2` / `~/.gradle` are consulted read-only for already-present dependency jars.
+
+Evidence feeds the matcher's three-state decision: a resolved/compatible rule is classified, a
+resolved-incompatible rule is dropped, and an unknown stays navigation. If the JVM, the JAR, the
+process or the protocol is unavailable, the pass degrades to `symbol_status=partial|unavailable` with
+a real warning and the Tree-sitter path keeps producing `context_supported`/navigation results — it
+does not fall back to the old name-only classification.
 
 ## Automatic sub-agent prefetch (mandatory)
 
@@ -107,20 +147,34 @@ filtered: `stmt.executeQuery("SELECT * FROM users")`, `out.write("<h1>Hello</h1>
 | `SHANNON_SECURITY_CANDIDATES_MAX_FILE_BYTES` | `1048576` | Files larger than this are skipped and counted. |
 | `SHANNON_SECURITY_CANDIDATES_MAX_FILES` | `20000` | Upper bound on scanned files. |
 | `SHANNON_SECURITY_CANDIDATES_MAX_RESULTS` | `100` | Upper bound on `limit`. |
+| `SHANNON_SECURITY_CANDIDATES_SYMBOL_SOLVER_ENABLED` | `true` | When `false`, no JavaParser pass runs (`symbol_status=disabled`); the Tree-sitter path still works. |
+| `SHANNON_SECURITY_CANDIDATES_SYMBOL_SOLVER_JAR` | `/app/tools/java-security-symbol-resolver/java-security-symbol-resolver.jar` | Trusted resolver JAR; the value is part of the snapshot identity. |
+| `SHANNON_SECURITY_CANDIDATES_SYMBOL_JAVA` | `java` | JVM binary used to spawn the resolver. |
+| `SHANNON_SECURITY_CANDIDATES_SYMBOL_TIMEOUT_MS` | `30000` | Wall-clock budget for the single resolver pass (1s–120s). |
+| `SHANNON_SECURITY_CANDIDATES_SYMBOL_HEAP_MB` | `768` | `-Xmx` heap for the resolver (256–2048). |
+| `SHANNON_SECURITY_CANDIDATES_SYMBOL_MAX_JARS` | `512` | Upper bound on accepted dependency jars; the excess is truncated and warned. |
 
-With the feature disabled, behavior is identical to before the change: no tool, no index, no cache.
+With the whole feature disabled, behavior is identical to before the change: no tool, no index, no
+cache. With only the solver disabled, the Tree-sitter index still runs and `symbol_status=disabled`
+is reported.
 
 ## Caching
 
-The index is written under `<target>/.shannon/cache/security-candidates/v1/` (`index.json` +
-`manifest.json`). The `snapshotId` binds the per-file content SHA-256 manifest, the rule version hash,
-the scan parameters, and the index schema version — not Git HEAD alone, so uncommitted edits and rule
-upgrades both invalidate it. Within one process, concurrent Pre-Recon/Recon calls share a single build
+The enhanced index is written under `<target>/.shannon/cache/security-candidates/v2/` (`index.json` +
+`manifest.json`; index schema version 2). The `snapshotId` binds the per-file content SHA-256
+manifest, the rule version hash, the scan parameters, the index schema version, and the symbol
+identity (protocol version, resolver JAR SHA-256, JDK version/vendor, solver enabled, heap/timeout/
+dependency budgets, the source-root list, and the accepted dependency JAR contents) — not Git HEAD
+alone, so uncommitted edits, a dependency swap, a JAR/JDK change, a config change and a rule upgrade
+all invalidate it. A `partial`/timed-out symbol pass is shared only within the current process and is
+not persisted as a permanent complete enhancement. Within one process, concurrent Pre-Recon/Recon
+calls (all five classes, prefetch and paging) share a single build **and a single resolver run**
 (single-flight). Across processes, a fresh process re-hashes files and reuses the parsed index from
 disk. Builds are idempotent, so the best-effort cross-process lock is only an optimization.
 
-Cursors are opaque and bound to `snapshot_id + rule_version + query + sort_version`; a cursor from a
-different snapshot or query returns `invalid_cursor` rather than silently restarting at page one.
+Cursors are opaque and bound to `snapshot_id + rule_version + query + sort_version` (sort version 2);
+a cursor from a different snapshot or query returns `invalid_cursor` rather than silently restarting
+at page one.
 
 ## Failure behavior
 
@@ -128,7 +182,9 @@ Infrastructure faults never fail the agent: a missing parser, an unreadable rule
 becomes `partial`/`unavailable` with a structured warning. A malformed rule file is reported, never
 treated as an empty (clean) scan. An individual Java file that Tree-sitter cannot parse increments
 `stats.parse_errors`, is named in `warnings`, and makes the result `partial` so partial coverage is never
-reported as a clean `complete` scan.
+reported as a clean `complete` scan. A missing JVM, a missing resolver JAR, a crashed/over-budget
+process or a broken protocol line surfaces as `symbol_status=partial|unavailable` with its reason
+codes; `symbol_status=complete` means only that the batch finished, not that every type resolved.
 
 ## Rule set and provenance
 
@@ -189,8 +245,12 @@ See `docs/java-security-rule-expansion.md` for the counts, acceptance results an
 - **MyBatis mapper XML is not scanned in this revision.** XML `${...}` sinks are explicitly reported
   as a gap in `warnings`; the tool does not claim full Java SQL sink coverage.
 - **No cross-procedure/trace analysis.** Only per-call positions are reported.
-- **Heuristic type resolution.** Receiver types come from imports, local/parameter/field declarations,
-  constructors, and a `java.lang` fallback; unresolvable receivers degrade to `name_only`.
+- **Bounded type resolution.** Type evidence comes first from the JavaParser/Symbol-Solver pass, then
+  (when that is disabled or cannot resolve a site) from the Tree-sitter index: imports, explicit
+  local/parameter/field declarations, constructors and unambiguous own-source types. Missing third-party
+  jars, multi-module FQCN conflicts, Lombok, reflection, complex generics and framework proxies can
+  leave a site unknown; unknown is kept as navigation, never guessed, and never classified as a
+  Source/Sink.
 - **Rule recall depends on the rule set**, not on a complete framework model. Absence of a candidate
   is not proof of absence.
 
@@ -200,6 +260,7 @@ See `docs/java-security-rule-expansion.md` for the counts, acceptance results an
 pnpm --filter @shannon/worker build
 node scripts/test-java-security-candidates.mjs
 node scripts/test-java-security-importer.mjs
+node scripts/test-java-security-symbol-resolver.mjs   # builds the resolver first, see below
 ```
 
 `test-java-security-importer.mjs` covers the T01-T17 conversion/merge acceptance cases.
@@ -208,5 +269,21 @@ node scripts/test-java-security-importer.mjs
 T28 and T29-T31 (SQL/command/XSS/SSRF/auth/authz retention and filtering, real upstream APIs matched
 without a `function_name`, five-category pagination, cursor/rule-hash binding, concurrency, the
 disable switch, sub-agent role→class resolution, and the automatic prefetch block including its
-no-audit-leak guarantee). `test-java-security-rules.mjs` covers T24, T25 and T27 against the pinned
-upstream checkouts.
+no-audit-leak guarantee). It disables the optional solver so the legacy Tree-sitter recall path stays
+deterministic.
+
+`test-java-security-symbol-resolver.mjs` exercises the real JavaParser/Symbol-Solver integration
+against `scripts/fixtures/java-security-symbols/` (harmless own-source fixtures plus a small offline
+fixture JAR — no target project is built, run, or downloaded). It asserts per-location role,
+confidence and rule ids for the S01-S26 scenarios (JDK chain calls, imports, shadowing, same-simple-name
+cross-package types, `match_subtypes`, constructors/nested classes, overloads, varargs, missing
+dependencies→`context_supported`, unknown receivers, the unresolved artifact, the explicit
+function-name queries, constant filtering and Unicode/CRLF positions). Build the resolver first:
+
+```bash
+(cd tools/java-security-symbol-resolver && mvn -B package)   # produces the shaded, offline JAR
+mvn -B -f tools/java-security-symbol-resolver/pom.xml test    # Java unit/protocol tests
+node scripts/test-java-security-symbol-resolver.mjs
+```
+
+`test-java-security-rules.mjs` covers T24, T25 and T27 against the pinned upstream checkouts.

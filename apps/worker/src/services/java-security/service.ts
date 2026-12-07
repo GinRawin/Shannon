@@ -8,16 +8,19 @@
  * `findSecurityCandidates` — the read-only entry point shared by the tool wrapper and tests.
  *
  * The service never throws at the agent boundary: infrastructure faults (missing parser, unreadable
- * rules, timeout) become a structured `partial`/`unavailable` result with warnings so the surrounding
- * Pre-Recon/Recon workflow is never broken.
+ * rules, timeout, missing resolver JAR) become a structured `partial`/`unavailable` result with
+ * warnings so the surrounding Pre-Recon/Recon workflow is never broken. Ordinary category results
+ * carry only typed/structural candidates; weakly-related calls are returned in the independent
+ * `unresolved` navigation list, never in a page.
  */
 
 import { createHash } from 'node:crypto';
 import {
   getSecurityIndex,
   type IndexHandle,
-  loadSecurityCandidatesConfig,
+  loadSecurityCandidatesConfigDetailed,
   type SecurityCandidatesConfig,
+  type SymbolStats,
 } from './cache.js';
 import { collectCandidates } from './matcher.js';
 import { loadRuleSet } from './rules.js';
@@ -26,8 +29,10 @@ import {
   type FindSecurityCandidatesInput,
   type FindSecurityCandidatesOutput,
   MAX_FUNCTION_NAME_LENGTH,
-  type SecurityCandidate,
+  MAX_UNRESOLVED_RESULTS,
   SORT_VERSION,
+  type SymbolStatus,
+  type UnresolvedCandidate,
 } from './types.js';
 
 interface CursorPayload {
@@ -70,7 +75,21 @@ function clampLimit(limit: number, maxResults: number): number {
   return Math.min(normalized, upper);
 }
 
+const EMPTY_SYMBOL: SymbolStats = {
+  requested: 0,
+  resolved: 0,
+  partial: 0,
+  unresolved: 0,
+  ms: 0,
+  status: 'disabled',
+  jarsUsed: 0,
+  missing: 0,
+  conflicts: 0,
+  reasonCodes: [],
+};
+
 function emptyStats(handle: IndexHandle | undefined, timeout = false): CandidateStats {
+  const symbol = handle?.stats.symbol ?? EMPTY_SYMBOL;
   return {
     matched_before_filter: 0,
     filtered_constant: 0,
@@ -79,12 +98,34 @@ function emptyStats(handle: IndexHandle | undefined, timeout = false): Candidate
     files_skipped: handle?.stats.filesSkipped ?? 0,
     parse_errors: handle?.stats.parseErrors ?? 0,
     timeout: handle?.stats.timeout ?? timeout,
+    symbol_requested_sites: symbol.requested,
+    symbol_resolved_sites: symbol.resolved,
+    symbol_partial_sites: symbol.partial,
+    symbol_unresolved_sites: symbol.unresolved,
+    symbol_ms: symbol.ms,
+    symbol_status: symbol.status,
+    dependency_jars_used: symbol.jarsUsed,
+    dependency_missing: symbol.missing,
+    dependency_conflicts: symbol.conflicts,
+    classified_total: 0,
+    unclassified_total: 0,
+    unresolved_total: 0,
+    unresolved_written: 0,
+    unresolved_truncated: false,
+    rejected_type_mismatch: 0,
+    rejected_signature_mismatch: 0,
+    filtered_low_confidence: 0,
+    by_confidence: { exact_signature: 0, type_inferred: 0, context_supported: 0, structural: 0, name_only: 0 },
   };
 }
 
 export interface FindSecurityCandidatesOptions {
   readonly sourceDir: string;
   readonly config?: SecurityCandidatesConfig;
+}
+
+function symbolStatusOf(handle: IndexHandle | undefined): SymbolStatus {
+  return handle?.stats.symbol.status ?? 'disabled';
 }
 
 function unavailable(
@@ -97,7 +138,9 @@ function unavailable(
     vulnerability_type: input.vulnerability_type,
     requested: limit,
     returned: 0,
+    symbol_status: 'unavailable',
     candidates: [],
+    unresolved: [],
     has_more: false,
     stats: emptyStats(undefined),
     warnings: [...warnings],
@@ -109,8 +152,9 @@ export async function findSecurityCandidates(
   input: FindSecurityCandidatesInput,
   options: FindSecurityCandidatesOptions,
 ): Promise<FindSecurityCandidatesOutput> {
-  const config = options.config ?? loadSecurityCandidatesConfig();
-  const warnings: string[] = [];
+  const loaded = options.config === undefined ? loadSecurityCandidatesConfigDetailed() : undefined;
+  const config = options.config ?? (loaded?.config as SecurityCandidatesConfig);
+  const warnings: string[] = [...(loaded?.warnings ?? [])];
   const limit = clampLimit(input.limit, config.maxResults);
 
   let functionName = input.function_name;
@@ -131,7 +175,7 @@ export async function findSecurityCandidates(
     const ruleSet = loadRuleSet();
     ruleHash = ruleSet.hash;
     ruleVersion = ruleSet.version;
-    handle = await getSecurityIndex(options.sourceDir, config);
+    handle = await getSecurityIndex(options.sourceDir, config, loaded?.warnings ?? []);
   } catch (error) {
     return unavailable(input, limit, [
       `security candidate index unavailable: ${error instanceof Error ? error.message : String(error)}`,
@@ -146,9 +190,19 @@ export async function findSecurityCandidates(
     ...(functionName !== undefined && { functionName }),
   });
   const queryMs = Date.now() - queryStart;
-  const ordered: readonly SecurityCandidate[] = collect.ordered;
+  const ordered = collect.ordered;
   const snapshotId = handle.index.snapshotId;
   const qHash = queryHash(input.vulnerability_type, functionName);
+  const symbol = handle.stats.symbol;
+
+  const unresolvedTotal = collect.unresolved.length;
+  const cappedUnresolved: readonly UnresolvedCandidate[] = collect.unresolved.slice(0, MAX_UNRESOLVED_RESULTS);
+  const unresolvedTruncated = unresolvedTotal > cappedUnresolved.length;
+  if (unresolvedTruncated) {
+    warnings.push(
+      `unresolved navigation list was truncated to ${MAX_UNRESOLVED_RESULTS} of ${unresolvedTotal} leads; refine the query or read the source directly`,
+    );
+  }
 
   const baseStats: CandidateStats = {
     matched_before_filter: collect.matchedBeforeFilter,
@@ -158,6 +212,24 @@ export async function findSecurityCandidates(
     files_skipped: handle.stats.filesSkipped,
     parse_errors: handle.stats.parseErrors,
     timeout: handle.stats.timeout,
+    symbol_requested_sites: symbol.requested,
+    symbol_resolved_sites: symbol.resolved,
+    symbol_partial_sites: symbol.partial,
+    symbol_unresolved_sites: symbol.unresolved,
+    symbol_ms: symbol.ms,
+    symbol_status: symbol.status,
+    dependency_jars_used: symbol.jarsUsed,
+    dependency_missing: symbol.missing,
+    dependency_conflicts: symbol.conflicts,
+    classified_total: collect.classifiedTotal,
+    unclassified_total: collect.unclassifiedTotal,
+    unresolved_total: unresolvedTotal,
+    unresolved_written: 0,
+    unresolved_truncated: unresolvedTruncated,
+    rejected_type_mismatch: collect.rejectedTypeMismatch,
+    rejected_signature_mismatch: collect.rejectedSignatureMismatch,
+    filtered_low_confidence: collect.filteredLowConfidence,
+    by_confidence: collect.byConfidence,
   };
 
   let offset = 0;
@@ -176,9 +248,11 @@ export async function findSecurityCandidates(
         requested: limit,
         returned: 0,
         snapshot_id: snapshotId,
+        symbol_status: symbolStatusOf(handle),
         candidates: [],
+        unresolved: [],
         has_more: false,
-        stats: baseStats,
+        stats: { ...baseStats, unresolved_total: 0 },
         warnings: [...warnings, 'cursor does not match the current index snapshot, rule version, or query'],
       };
     }
@@ -191,9 +265,9 @@ export async function findSecurityCandidates(
     ? encodeCursor({ v: SORT_VERSION, s: snapshotId, r: ruleHash, q: qHash, o: offset + limit })
     : undefined;
 
-  // A truncated scan or any unparsable file means coverage is incomplete, so the result is
-  // 'partial' rather than a clean 'complete'; the caller still gets the candidates found so far.
-  const status = handle.stats.timeout || handle.stats.parseErrors > 0 ? 'partial' : 'complete';
+  const symbolStatus = symbolStatusOf(handle);
+  const symbolDegraded = symbolStatus === 'partial' || symbolStatus === 'unavailable';
+  const status = handle.stats.timeout || handle.stats.parseErrors > 0 || symbolDegraded ? 'partial' : 'complete';
   return {
     status,
     vulnerability_type: input.vulnerability_type,
@@ -202,8 +276,10 @@ export async function findSecurityCandidates(
     snapshot_id: snapshotId,
     rule_version: ruleVersion,
     rule_hash: ruleHash,
-    timings: { scan_ms: scanMs, query_ms: queryMs },
+    symbol_status: symbolStatus,
+    timings: { scan_ms: scanMs, query_ms: queryMs, symbol_ms: symbol.ms },
     candidates: page,
+    unresolved: cappedUnresolved,
     ...(nextCursor !== undefined && { next_cursor: nextCursor }),
     has_more: hasMore,
     stats: baseStats,

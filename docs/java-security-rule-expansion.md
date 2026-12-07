@@ -65,6 +65,24 @@ The committed summary
 map (every reason code and its count, not a truncated sample), `sourceOverlap`, and the licence
 decisions. `audit-java-security-rules.mjs` reconciles it against the rules file.
 
+### 2.4 T04 semantics replaced: type evidence decides admission
+
+The original T04 acceptance expected a `match_subtypes` rule to "degrade to a weak `name_only`
+match" that carried the rule id and was never promoted. That is exactly the behaviour that flooded
+the candidate pages with `Stream.map` / `Map.put` / `StringBuilder.append` look-alikes, so it is
+**replaced** (the dev brief §11.1 requires this replacement; the importer flag is untouched):
+
+- **Proven inheritance** (the resolver confirms the receiver/declaring type is the rule owner or a
+  real subtype/implementer): the call is classified with the rule's id.
+- **Proven non-inheritance** (a complete hierarchy shows no relation): the rule is excluded and does
+  not even appear as an unresolved lead for that call.
+- **Unknown hierarchy/type**: the call is *not* classified. It is collected in the independent
+  `_unresolved` navigation artifact as `role: "unclassified"`, `confidence: "name_only"`, with no
+  `rule_ids` and never a fabricated `resolved_api`.
+
+The `match_subtypes` flag, the raw 2146-rule file and the import pipeline are unchanged; only the
+matcher's admission decision changed. See `docs/java-security-candidates.md` for the full split.
+
 ## 3. Engineering verification
 
 ### 3.1 Reproduce
@@ -104,7 +122,7 @@ When direct GitHub access is blocked, set
 | T01 CodeQL remote source | PASS | importer T01 + candidate T21 (remote source surfaces under injection/xss/ssrf) |
 | T02 CodeQL sql `Argument[1]` | PASS | importer T02 (index exactly 1) |
 | T03 CodeQL `()` receiver sink | PASS | importer T03 (arity 0, receiver) |
-| T04 CodeQL `subtypes` | PASS | importer T04 (flag kept) + candidate T04 (weak `name_only`, never promoted) |
+| T04 CodeQL `subtypes` | PASS | importer T04 (flag kept) + candidate T04 (updated, see §2.4): an unproven same-simple-name call is no longer admitted to the ordinary class stream; it stays reachable as `unclassified` navigation with no rule ids, and is never promoted to a proven API |
 | T05 non-empty ext / composite path / unknown kind | PASS | importer T05 |
 | T06 same method/arity, different signature | PASS | importer T06 (two rules, two ids) |
 | T07 Tai-e inline / block YAML | PASS | importer T07 (equal semantic key) |
@@ -130,8 +148,11 @@ When direct GitHub access is blocked, set
 | T27 FSB local-only | PASS | `test-java-security-rules.mjs` T27 |
 | T28 concurrent calls | PASS | candidate T28 |
 
-Test counts at hand-off: importer 69 assertions, candidates 124 assertions, rule pipeline 20
-assertions, audit 7 checks — all passing after `pnpm --filter @shannon/worker build`.
+Test counts at hand-off: importer 69 assertions, candidates 143 assertions, rule pipeline 20
+assertions, audit 7 checks — all passing after `pnpm --filter @shannon/worker build`. The Java
+JavaParser/Symbol-Solver resolver module adds its own `mvn -B test` suite and a host integration test
+(`scripts/test-java-security-symbol-resolver.mjs`, 51 assertions); see
+`docs/java-security-candidates.md`.
 
 ### 3.3 Cache and cursor
 

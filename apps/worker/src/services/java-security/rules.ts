@@ -30,6 +30,8 @@ export interface LoadedRuleSet {
   readonly byAnnotationName: ReadonlyMap<string, readonly NormalizedRule[]>;
   /** Rule classes seen, used to decide whether a function_name is a known API. */
   readonly knownMethodNames: ReadonlySet<string>;
+  /** Constructor rule class simple names; the symbol resolver pre-filters on the union with methods. */
+  readonly knownConstructorClasses: ReadonlySet<string>;
 }
 
 export class RuleSetError extends Error {
@@ -103,6 +105,7 @@ function build(file: RuleSetFile): LoadedRuleSet {
   const byConstructorClass = new Map<string, NormalizedRule[]>();
   const byAnnotationName = new Map<string, NormalizedRule[]>();
   const knownMethodNames = new Set<string>();
+  const knownConstructorClasses = new Set<string>();
   const push = (map: Map<string, NormalizedRule[]>, key: string, rule: NormalizedRule): void => {
     const existing = map.get(key);
     if (existing === undefined) map.set(key, [rule]);
@@ -117,6 +120,7 @@ function build(file: RuleSetFile): LoadedRuleSet {
     }
     if (kind === 'constructor' && cls !== undefined) {
       push(byConstructorClass, cls, rule);
+      knownConstructorClasses.add(cls);
     }
     if (kind === 'annotation' && annotation_name !== undefined) {
       push(byAnnotationName, annotation_name, rule);
@@ -131,6 +135,7 @@ function build(file: RuleSetFile): LoadedRuleSet {
     byConstructorClass,
     byAnnotationName,
     knownMethodNames,
+    knownConstructorClasses,
   };
 }
 

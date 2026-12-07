@@ -80,6 +80,28 @@ function slash(relPath: string): string {
   return relPath.split(path.sep).join('/');
 }
 
+/** Convert a Tree-sitter UTF-16 code-unit index into a UTF-8 byte offset of the raw source. */
+function byteOffset(content: string, charIndex: number): number {
+  return Buffer.byteLength(content.slice(0, charIndex), 'utf8');
+}
+
+/**
+ * Stable join key shared with the Java symbol resolver. It binds the relative POSIX path, the whole
+ * call node's UTF-8 byte range, the site kind, and the canonical method/type name; `file:line` is
+ * deliberately not part of the key.
+ */
+function siteIdFor(
+  relPath: string,
+  kind: RawSite['kind'],
+  nodeStartByte: number,
+  nodeEndByte: number,
+  name: string,
+): string {
+  return createHash('sha256')
+    .update(`${relPath}\u0000${nodeStartByte}\u0000${nodeEndByte}\u0000${kind}\u0000${name}`)
+    .digest('hex');
+}
+
 // --- Parse serialization -------------------------------------------------------------------
 
 let parseChain: Promise<void> = Promise.resolve();
@@ -254,6 +276,9 @@ function extractArgs(node: TsNode): RawArg[] {
 }
 
 interface TreeState {
+  relPath: string;
+  content: string;
+  packageName?: string;
   imports: Map<string, string>;
   fields: Map<string, string>;
   locals: Map<string, Map<string, MutableLocal>>;
@@ -372,11 +397,21 @@ function recordCall(node: TsNode, state: TreeState): void {
   const symbol = currentSymbol(state);
   const root = ownerRoot(node);
   const shape = receiverShape(node);
+  const methodName = nameNode?.text ?? '';
+  const nodeStartByte = byteOffset(state.content, node.startIndex);
+  const nodeEndByte = byteOffset(state.content, node.endIndex);
   state.sites.push({
     kind: 'call',
     line: node.startPosition.row + 1,
     column: node.startPosition.column + 1,
-    methodName: nameNode?.text ?? '',
+    siteId: siteIdFor(state.relPath, 'call', nodeStartByte, nodeEndByte, methodName),
+    nodeStartByte,
+    nodeEndByte,
+    ...(nameNode && {
+      nameStartByte: byteOffset(state.content, nameNode.startIndex),
+      nameEndByte: byteOffset(state.content, nameNode.endIndex),
+    }),
+    methodName,
     ...(object && { receiverText: collapse(object.text, 200) }),
     ...(root !== undefined && { receiverRoot: root }),
     ...(shape !== undefined && { receiverShape: shape }),
@@ -390,11 +425,21 @@ function recordCall(node: TsNode, state: TreeState): void {
 function recordConstructor(node: TsNode, state: TreeState): void {
   const typeNode = node.childForFieldName('type');
   const symbol = currentSymbol(state);
+  const typeName = typeNode?.text ?? '';
+  const nodeStartByte = byteOffset(state.content, node.startIndex);
+  const nodeEndByte = byteOffset(state.content, node.endIndex);
   state.sites.push({
     kind: 'constructor',
     line: node.startPosition.row + 1,
     column: node.startPosition.column + 1,
-    typeName: typeNode?.text ?? '',
+    siteId: siteIdFor(state.relPath, 'constructor', nodeStartByte, nodeEndByte, typeName),
+    nodeStartByte,
+    nodeEndByte,
+    ...(typeNode && {
+      nameStartByte: byteOffset(state.content, typeNode.startIndex),
+      nameEndByte: byteOffset(state.content, typeNode.endIndex),
+    }),
+    typeName,
     argCount: node.childForFieldName('arguments')?.namedChildren.length ?? 0,
     args: extractArgs(node),
     code: collapse(node.text, 400),
@@ -406,10 +451,17 @@ function recordAnnotation(node: TsNode, state: TreeState): void {
   const nameNode = node.childForFieldName('name');
   if (!nameNode) return;
   const symbol = currentSymbol(state);
+  const nodeStartByte = byteOffset(state.content, node.startIndex);
+  const nodeEndByte = byteOffset(state.content, node.endIndex);
   state.sites.push({
     kind: 'annotation',
     line: node.startPosition.row + 1,
     column: node.startPosition.column + 1,
+    siteId: siteIdFor(state.relPath, 'annotation', nodeStartByte, nodeEndByte, nameNode.text),
+    nodeStartByte,
+    nodeEndByte,
+    nameStartByte: byteOffset(state.content, nameNode.startIndex),
+    nameEndByte: byteOffset(state.content, nameNode.endIndex),
     annotationName: nameNode.text,
     argCount: node.childForFieldName('arguments')?.namedChildren.length ?? 0,
     args: extractArgs(node),
@@ -420,6 +472,11 @@ function recordAnnotation(node: TsNode, state: TreeState): void {
 
 function walkTree(node: TsNode, state: TreeState): void {
   const type = node.type;
+  if (type === 'package_declaration') {
+    const name = node.namedChildren.find((c) => c.type === 'scoped_identifier' || c.type === 'identifier');
+    if (name) state.packageName = name.text;
+    return;
+  }
   if (type === 'import_declaration') {
     handleImport(node, state);
     return;
@@ -491,8 +548,16 @@ function toLocalDef(local: MutableLocal): LocalDef {
   };
 }
 
-function extractEntry(relPath: string, sha256: string, root: TsNode, parseError: boolean): FileIndexEntry {
+function extractEntry(
+  relPath: string,
+  sha256: string,
+  content: string,
+  root: TsNode,
+  parseError: boolean,
+): FileIndexEntry {
   const state: TreeState = {
+    relPath,
+    content,
     imports: new Map(),
     fields: new Map(),
     locals: new Map(),
@@ -512,6 +577,7 @@ function extractEntry(relPath: string, sha256: string, root: TsNode, parseError:
   return {
     path: relPath,
     sha256,
+    ...(state.packageName !== undefined && { packageName: state.packageName }),
     imports: Object.fromEntries(state.imports),
     fields: Object.fromEntries(state.fields),
     locals,
@@ -543,7 +609,7 @@ export async function indexFiles(
     try {
       const content = await fs.readFile(file.absPath, 'utf8');
       const parsed = await serializeParse(() => parseSource('java', content));
-      const entry = extractEntry(file.relPath, file.sha256, parsed.root, parsed.hasError);
+      const entry = extractEntry(file.relPath, file.sha256, content, parsed.root, parsed.hasError);
       if (parsed.hasError) {
         parseErrors += 1;
         warnings.push(`failed to parse ${file.relPath}`);
