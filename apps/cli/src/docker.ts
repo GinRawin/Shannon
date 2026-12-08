@@ -245,14 +245,23 @@ export async function ensureInfra(spinner: SpinnerResult): Promise<void> {
 /**
  * Build the worker image from the repository, tagged with the name this mode
  * resolves at run time.
+ *
+ * The heavy `builder` and `runtime` stages are built in two serialized passes.
+ * Building them together makes both stages run `apk add` concurrently against
+ * the same overlayfs snapshotter, which intermittently fails large writes with
+ * overlayfs `Input/output error` (e.g. libLLVM.so). The second pass reuses the
+ * first pass's build cache, so this is not slower on a warm cache.
  */
 export function buildImage(noCache: boolean, version: string): void {
   const image = getWorkerImage(version);
   console.log(`Building ${image}...`);
-  const args = ['build'];
-  if (noCache) args.push('--no-cache');
-  args.push('-t', image, '.');
-  execFileSync('docker', args, { stdio: 'inherit' });
+  const cacheArg = noCache ? ['--no-cache'] : [];
+  // cacheonly: warm the build cache for the heavy stage without exporting an
+  // untagged (moby-dangling) image that would accumulate on every build.
+  execFileSync('docker', ['build', ...cacheArg, '--target', 'builder', '--output', 'type=cacheonly', '.'], {
+    stdio: 'inherit',
+  });
+  execFileSync('docker', ['build', ...cacheArg, '-t', image, '.'], { stdio: 'inherit' });
   console.log(`Build complete: ${image}`);
 }
 

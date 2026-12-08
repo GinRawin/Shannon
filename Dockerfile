@@ -22,8 +22,13 @@ RUN apk update && apk add --no-cache \
     # Additional utilities
     bash
 
+# Route npm/pnpm downloads through a domestic (China) registry mirror.
+# The upstream registry is slow and intermittently unreachable from CN networks.
+ENV npm_config_registry=https://registry.npmmirror.com
+
 # Install pnpm
-RUN npm install -g --ignore-scripts pnpm@10.33.0
+RUN --mount=type=cache,target=/root/.npm \
+    npm install -g --ignore-scripts pnpm@10.33.0
 
 # Build Node.js application in builder to avoid QEMU emulation failures in CI
 WORKDIR /app
@@ -33,7 +38,8 @@ COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc ./
 COPY apps/worker/package.json ./apps/worker/
 COPY apps/cli/package.json ./apps/cli/
 
-RUN pnpm install --frozen-lockfile
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile
 
 COPY . .
 
@@ -44,11 +50,19 @@ RUN pnpm --filter @shannon/worker run build
 # Pinned dependency versions live in tools/java-security-symbol-resolver/pom.xml; the shaded JAR
 # becomes fully offline and is shipped into the runtime image below.
 ENV JAVA_HOME=/usr/lib/jvm/java-21-openjdk
-RUN cd tools/java-security-symbol-resolver && mvn -B -q package -DskipTests && \
+
+# Route Maven Central through a domestic (China) mirror.
+RUN mkdir -p /root/.m2 && printf '%s\n' \
+    '<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"><mirrors><mirror><id>aliyun-public</id><name>aliyun public</name><url>https://maven.aliyun.com/repository/public</url><mirrorOf>central</mirrorOf></mirror></mirrors></settings>' \
+    > /root/.m2/settings.xml
+
+RUN --mount=type=cache,target=/root/.m2/repository \
+    cd tools/java-security-symbol-resolver && mvn -B -q package -DskipTests && \
     test -s target/java-security-symbol-resolver.jar
 
 # Production-only deps (pnpm recommends install --prod over prune in monorepos)
-RUN rm -rf node_modules apps/*/node_modules && pnpm install --frozen-lockfile --prod
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+    rm -rf node_modules apps/*/node_modules && pnpm install --frozen-lockfile --prod
 
 # Runtime stage - Minimal production image
 FROM cgr.dev/chainguard/wolfi-base:latest AS runtime
@@ -93,6 +107,18 @@ RUN apk update && apk add --no-cache \
     mesa-gbm \
     # Font rendering
     fontconfig
+
+# Playwright CLI + its browser are heavy downloads that only depend on the
+# package set above. Install them BEFORE copying app sources so a source-only
+# change reuses this cached layer instead of re-downloading Chromium (~19 min).
+WORKDIR /app
+RUN --mount=type=cache,target=/root/.npm \
+    npm_config_registry=https://registry.npmmirror.com \
+    npm install -g --ignore-scripts @playwright/cli@0.1.1
+RUN mkdir -p /tmp/.claude/skills && \
+    playwright-cli install --skills && \
+    cp -r .claude/skills/playwright-cli /tmp/.claude/skills/ && \
+    rm -rf .claude
 
 # Install Typst (report PDF compilation)
 ARG TYPST_VERSION=0.14.2
@@ -151,12 +177,6 @@ RUN test -s /app/apps/worker/templates/typst/assets/fonts/NotoSansCJK-Regular.tt
     test -s /app/apps/worker/templates/typst/assets/fonts/NotoSansCJK-Bold.ttc && \
     typst fonts --ignore-system-fonts --font-path /app/apps/worker/templates/typst/assets/fonts | \
       rg -q 'Noto Sans CJK SC'
-
-RUN npm install -g --ignore-scripts @playwright/cli@0.1.1
-RUN mkdir -p /tmp/.claude/skills && \
-    playwright-cli install --skills && \
-    cp -r .claude/skills/playwright-cli /tmp/.claude/skills/ && \
-    rm -rf .claude
 
 # Symlink CLI tools onto PATH
 RUN ln -s /app/apps/worker/dist/scripts/save-deliverable.js /usr/local/bin/save-deliverable && \
