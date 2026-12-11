@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper namespace="com.example.mapper.CommentMapper">
+
+    <!-- ${commentOnly} is a comment and must never become a candidate -->
+
+    <resultMap id="UserMap" type="User">
+        ${notSqlFromResultMap}
+    </resultMap>
+
+    <select id="onlyHashBinding" resultType="User">
+        SELECT * FROM users WHERE id = #{id}
+    </select>
+
+    <select id="includeAttribute" resultType="User">
+        <include refid="${include_target}"/>
+        SELECT id FROM users
+    </select>
+
+    <select id="attributeTest" resultType="User">
+        <if test="${condition}">
+            SELECT id FROM users
+        </if>
+    </select>
+
+</mapper>

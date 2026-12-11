@@ -19,6 +19,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { indexFiles, type ScanOptions, scanSourceFiles } from './indexer.js';
+import { MYBATIS_XML_PARSER_VERSION, MYBATIS_XML_SCANNER_VERSION, scanMyBatisMapperXml } from './mybatis-xml.js';
 import { type LoadedRuleSet, loadRuleSet } from './rules.js';
 import { collectDependencyJars } from './symbol-dependencies.js';
 import {
@@ -34,14 +35,18 @@ import {
 import {
   type FileIndexEntry,
   INDEX_SCHEMA_VERSION,
+  type MyBatisXmlScanStats,
   type RawIndexFile,
   type RawSite,
+  type SecurityCandidate,
   type SymbolReasonCode,
   type SymbolStatus,
 } from './types.js';
 
-const CACHE_SCHEMA_VERSION = 2;
-const CACHE_RELATIVE_DIR = path.join('.shannon', 'cache', 'security-candidates', 'v2');
+const CACHE_SCHEMA_VERSION = 3;
+const CACHE_RELATIVE_DIR = path.join('.shannon', 'cache', 'security-candidates', 'v3');
+/** Hard upper bound on XML files checked, so MyBatis discovery can never dominate the scan. */
+const XML_MAX_FILES = 5000;
 
 const DEFAULT_SYMBOL_JAR = '/app/tools/java-security-symbol-resolver/java-security-symbol-resolver.jar';
 
@@ -175,6 +180,14 @@ export interface IndexStats {
   readonly parseErrors: number;
   readonly timeout: boolean;
   readonly symbol: SymbolStats;
+  /** MyBatis Mapper XML files read and checked for this snapshot. */
+  readonly mybatis_xml_files_scanned: number;
+  /** MyBatis `<mapper>` files confirmed for this snapshot. */
+  readonly mybatis_mapper_files: number;
+  /** MyBatis Mapper XML parse failures for this snapshot. */
+  readonly mybatis_xml_parse_errors: number;
+  /** De-duplicated MyBatis XML `${...}` candidates in this snapshot. */
+  readonly mybatis_xml_candidates: number;
 }
 
 export interface IndexHandle {
@@ -201,12 +214,18 @@ const EXCLUDED_DIRS: readonly string[] = [
 ];
 
 function scanOptions(config: SecurityCandidatesConfig): ScanOptions {
+  // Java keeps its own budget; XML gets an independent, smaller budget so Mapper files can never
+  // crowd out Java files (and vice versa).
   return {
     maxFileBytes: config.maxFileBytes,
     maxFiles: config.maxFiles,
     timeoutMs: config.timeoutMs,
-    includedExtensions: ['.java'],
+    includedExtensions: ['.java', '.xml'],
     excludedDirs: EXCLUDED_DIRS,
+    maxFilesPerExtension: {
+      '.java': config.maxFiles,
+      '.xml': Math.min(config.maxFiles, XML_MAX_FILES),
+    },
   };
 }
 
@@ -217,6 +236,12 @@ function scanParamsHash(config: SecurityCandidatesConfig): string {
         maxFileBytes: config.maxFileBytes,
         maxFiles: config.maxFiles,
         excluded: EXCLUDED_DIRS,
+        mybatisXml: {
+          extensions: ['.java', '.xml'],
+          maxFiles: Math.min(config.maxFiles, XML_MAX_FILES),
+          scannerVersion: MYBATIS_XML_SCANNER_VERSION,
+          parserVersion: MYBATIS_XML_PARSER_VERSION,
+        },
         symbol: {
           enabled: config.symbolSolverEnabled,
           jar: config.symbolJarPath,
@@ -290,11 +315,12 @@ async function withBuildLock<T>(cacheDir: string, fn: () => Promise<T>): Promise
 
 function snapshotIdFor(
   entries: readonly { relPath: string; sha256: string }[],
+  xmlEntries: readonly { relPath: string; sha256: string }[],
   rulesetHash: string,
   paramsHash: string,
   symbolIdentity: string,
 ): string {
-  const manifest = entries
+  const manifest = [...entries, ...xmlEntries]
     .map((entry) => `${entry.relPath}:${entry.sha256}`)
     .sort()
     .join('\n');
@@ -514,6 +540,65 @@ async function runSymbolPass(
   return { files, meta, warnings, persistable: status === 'complete' };
 }
 
+// --- MyBatis XML pass -----------------------------------------------------------------------
+
+interface MyBatisXmlPassResult {
+  readonly candidates: readonly SecurityCandidate[];
+  readonly stats: MyBatisXmlScanStats;
+  readonly warnings: readonly string[];
+  readonly truncated: boolean;
+}
+
+/**
+ * Read and scan each discovered XML file for MyBatis Mapper `${...}` sinks. A per-file failure (read
+ * error or parse error) is recorded and skipped; it never fails the whole pass and never hides other
+ * files' candidates. The pass honours the scan time budget and stops early with a `truncated` marker.
+ */
+async function runMyBatisXmlPass(
+  xmlFiles: readonly { relPath: string; absPath: string }[],
+  deadline: number,
+): Promise<MyBatisXmlPassResult> {
+  const candidates: SecurityCandidate[] = [];
+  const warnings: string[] = [];
+  let mapperFiles = 0;
+  let parseErrors = 0;
+  let malformed = 0;
+  let scanned = 0;
+  let truncated = false;
+
+  for (const file of xmlFiles) {
+    if (Date.now() > deadline) {
+      truncated = true;
+      warnings.push('MyBatis XML scan reached its time budget; XML results may be incomplete');
+      break;
+    }
+    scanned += 1;
+    let content: string;
+    try {
+      content = await fs.readFile(file.absPath, 'utf8');
+    } catch (error) {
+      parseErrors += 1;
+      warnings.push(`failed to read XML ${file.relPath}: ${error instanceof Error ? error.message : String(error)}`);
+      continue;
+    }
+    const result = scanMyBatisMapperXml(file.relPath, content);
+    mapperFiles += result.stats.mapper_files_detected;
+    parseErrors += result.stats.xml_parse_errors;
+    malformed += result.stats.malformed_placeholders;
+    for (const candidate of result.candidates) candidates.push(candidate);
+    for (const warning of result.warnings) warnings.push(warning);
+  }
+
+  const stats: MyBatisXmlScanStats = {
+    xml_files_scanned: scanned,
+    mapper_files_detected: mapperFiles,
+    xml_parse_errors: parseErrors,
+    xml_candidates: candidates.length,
+    malformed_placeholders: malformed,
+  };
+  return { candidates, stats, warnings, truncated };
+}
+
 // --- Index build ---------------------------------------------------------------------------
 
 async function computeIndex(
@@ -533,17 +618,22 @@ async function computeIndex(
     throw new Error(`security rule set unavailable: ${error instanceof Error ? error.message : String(error)}`);
   }
 
+  const computeStartedAt = Date.now();
   const scan = await scanSourceFiles(sourceDir, scanOptions(config));
   warnings.push(...scan.warnings);
-  warnings.push(
-    'MyBatis mapper XML scanning is not enabled in this build; XML dynamic-interpolation sinks are not covered',
-  );
-  const files = [...scan.files].sort((a, b) => (a.relPath < b.relPath ? -1 : a.relPath > b.relPath ? 1 : 0));
+  const sortedScan = [...scan.files].sort((a, b) => (a.relPath < b.relPath ? -1 : a.relPath > b.relPath ? 1 : 0));
+  const files = sortedScan.filter((file) => path.extname(file.relPath).toLowerCase() === '.java');
+  const xmlFiles = sortedScan.filter((file) => path.extname(file.relPath).toLowerCase() === '.xml');
   const paramsHash = scanParamsHash(config);
   const absByRel = new Map(files.map((file) => [file.relPath, file.absPath]));
 
   const built = await indexFiles(sourceDir, files, { timeoutMs: config.timeoutMs });
   warnings.push(...built.warnings);
+
+  // MyBatis XML scanning shares the snapshot's overall scan budget with the Java AST pass.
+  const xmlDeadline = computeStartedAt + (config.timeoutMs > 0 ? config.timeoutMs : Number.POSITIVE_INFINITY);
+  const xmlPass = await runMyBatisXmlPass(xmlFiles, xmlDeadline);
+  warnings.push(...xmlPass.warnings);
 
   const symbolPass = await runSymbolPass(sourceDir, built.entries, absByRel, config, {
     methods: ruleSet.knownMethodNames,
@@ -562,7 +652,7 @@ async function computeIndex(
     heap: config.symbolHeapMb,
     maxJars: config.symbolMaxJars,
   });
-  const snapshotId = snapshotIdFor(files, rulesetHash, paramsHash, symbolIdentity);
+  const snapshotId = snapshotIdFor(files, xmlFiles, rulesetHash, paramsHash, symbolIdentity);
 
   const cacheDir = cacheDirFor(sourceDir);
   const indexPath = path.join(cacheDir, 'index.json');
@@ -572,14 +662,23 @@ async function computeIndex(
     filesScanned: files.length,
     filesSkipped: scan.skipped,
     parseErrors: built.parseErrors,
-    timeout: scan.truncated || built.truncated,
+    timeout: scan.truncated || built.truncated || xmlPass.truncated,
     symbol: symbolMeta,
+    mybatis_xml_files_scanned: xmlPass.stats.xml_files_scanned,
+    mybatis_mapper_files: xmlPass.stats.mapper_files_detected,
+    mybatis_xml_parse_errors: xmlPass.stats.xml_parse_errors,
+    mybatis_xml_candidates: xmlPass.stats.xml_candidates,
   };
 
   const manifest = await readJsonFile<Manifest>(manifestPath);
   if (manifest?.snapshotId === snapshotId && manifest.indexSchemaVersion === INDEX_SCHEMA_VERSION) {
     const cached = await readJsonFile<RawIndexFile>(indexPath);
-    if (cached !== undefined && cached.snapshotId === snapshotId && Array.isArray(cached.files)) {
+    if (
+      cached !== undefined &&
+      cached.snapshotId === snapshotId &&
+      Array.isArray(cached.files) &&
+      Array.isArray(cached.mybatisXmlCandidates)
+    ) {
       return { index: cached, stats: manifest.stats ?? stats, warnings, fromCache: true };
     }
     warnings.push('security candidate cache manifest matched but the index was unreadable; rebuilding');
@@ -596,6 +695,8 @@ async function computeIndex(
     parseErrors: built.parseErrors,
     truncated: stats.timeout,
     files: symbolPass.files,
+    mybatisXmlCandidates: xmlPass.candidates,
+    mybatisXmlStats: xmlPass.stats,
     symbol: {
       status: symbolMeta.status,
       enabled: config.symbolSolverEnabled,

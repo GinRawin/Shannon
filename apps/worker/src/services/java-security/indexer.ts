@@ -48,6 +48,12 @@ export interface ScanOptions {
   readonly timeoutMs: number;
   readonly includedExtensions: readonly string[];
   readonly excludedDirs: readonly string[];
+  /**
+   * Optional per-extension file-count caps. An extension not listed here uses {@link maxFiles}.
+   * Reaching one extension's cap stops collecting *that* extension only; other extensions keep
+   * filling their own budgets, so a flood of XML files can never starve the Java quota (or vice versa).
+   */
+  readonly maxFilesPerExtension?: Readonly<Record<string, number>>;
 }
 
 export interface ScannedFile {
@@ -122,12 +128,28 @@ async function serializeParse<T>(fn: () => Promise<T>): Promise<T> {
 
 // --- Filesystem scan -----------------------------------------------------------------------
 
+interface ScanState {
+  skipped: number;
+  truncated: boolean;
+  /** Collected file count per lower-cased extension, for the independent per-extension budgets. */
+  counts: Map<string, number>;
+}
+
+function extensionLimit(options: ScanOptions, ext: string): number {
+  return options.maxFilesPerExtension?.[ext] ?? options.maxFiles;
+}
+
+/** True once every included extension has filled its own budget (nothing left to collect). */
+function allExtensionsCapped(options: ScanOptions, state: ScanState): boolean {
+  return options.includedExtensions.every((ext) => (state.counts.get(ext) ?? 0) >= extensionLimit(options, ext));
+}
+
 async function walk(
   root: string,
   dir: string,
   options: ScanOptions,
   out: ScannedFile[],
-  state: { skipped: number; truncated: boolean },
+  state: ScanState,
 ): Promise<void> {
   let dirents: import('node:fs').Dirent[];
   try {
@@ -137,7 +159,7 @@ async function walk(
   }
   dirents.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const dirent of dirents) {
-    if (out.length >= options.maxFiles) {
+    if (allExtensionsCapped(options, state)) {
       state.truncated = true;
       return;
     }
@@ -155,6 +177,11 @@ async function walk(
     const rel = slash(path.relative(root, abs));
     const ext = path.extname(dirent.name).toLowerCase();
     if (!options.includedExtensions.includes(ext)) continue;
+    // An extension at its cap is skipped but does not stop the walk for the other extensions.
+    if ((state.counts.get(ext) ?? 0) >= extensionLimit(options, ext)) {
+      state.truncated = true;
+      continue;
+    }
     let stat: import('node:fs').Stats;
     try {
       stat = await fs.stat(abs);
@@ -179,13 +206,14 @@ async function walk(
       sha256: createHash('sha256').update(content).digest('hex'),
       bytes: content.length,
     });
+    state.counts.set(ext, (state.counts.get(ext) ?? 0) + 1);
   }
 }
 
 /** Walk the source root and collect eligible files with their content digests. */
 export async function scanSourceFiles(root: string, options: ScanOptions): Promise<ScanResult> {
   const out: ScannedFile[] = [];
-  const state = { skipped: 0, truncated: false };
+  const state: ScanState = { skipped: 0, truncated: false, counts: new Map() };
   const startedAt = Date.now();
   const deadline = options.timeoutMs > 0 ? startedAt + options.timeoutMs : Number.POSITIVE_INFINITY;
   const timer = setInterval(() => {

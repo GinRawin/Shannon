@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <property name="sql" value="${something}"/>
+    <root>
+        <select id="test">SELECT * FROM users WHERE id = ${id}</select>
+    </root>
+</configuration>

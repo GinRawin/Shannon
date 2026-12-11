@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.UserMapper">
+
+    <sql id="userColumns">
+        ${alias}.id, ${alias}.username
+    </sql>
+
+    <select id="searchUsers" resultType="User">
+        SELECT * FROM users WHERE ${column} = #{value}
+    </select>
+
+    <select id="searchByColumns" resultType="User">
+        SELECT ${a}, ${b} FROM users
+    </select>
+
+    <select id="findByCondition" resultType="User">
+        SELECT id FROM users
+        <where>
+            <if test="name != null">name = ${name}</if>
+            <foreach collection="ids" item="id" open="(" separator="," close=")">
+                ${id}
+            </foreach>
+        </where>
+    </select>
+
+    <select id="cdataUser" resultType="User">
+        <![CDATA[
+        SELECT * FROM users WHERE id = ${id}
+        ]]>
+    </select>
+
+    <insert id="insertUser">
+        INSERT INTO ${table} (name) VALUES (#{name})
+        <selectKey keyProperty="id" resultType="int" order="AFTER">
+            SELECT ${seq}
+        </selectKey>
+    </insert>
+
+    <update id="updateUser">
+        UPDATE users SET name = #{name} WHERE ${column}
+    </update>
+
+    <delete id="deleteUser">
+        DELETE FROM users WHERE ${condition}
+    </delete>
+
+</mapper>

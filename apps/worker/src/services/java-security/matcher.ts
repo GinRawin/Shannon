@@ -22,6 +22,7 @@ import type {
   ConstState,
   FileIndexEntry,
   MatchConfidence,
+  MyBatisStatementType,
   NormalizedRule,
   RawIndexFile,
   RawSite,
@@ -616,6 +617,12 @@ interface MutableCandidate {
   constantState: ConstState;
   reason: string;
   ruleIds: string[];
+  // MyBatis Mapper XML `${...}` metadata; set only for `candidate_source: 'mybatis_xml'` candidates.
+  candidateSource?: 'mybatis_xml';
+  mapperNamespace?: string;
+  statementId?: string;
+  statementType?: MyBatisStatementType;
+  placeholderExpression?: string;
 }
 
 function constantStateFor(rule: NormalizedRule, site: RawSite, file: FileIndexEntry): ConstState {
@@ -948,6 +955,19 @@ function mergeDuplicates(candidates: MutableCandidate[]): { merged: MutableCandi
     if (existing.constantState === 'unknown' && candidate.constantState !== 'unknown') {
       existing.constantState = candidate.constantState;
     }
+    if (candidate.candidateSource !== undefined) existing.candidateSource = candidate.candidateSource;
+    if (candidate.mapperNamespace !== undefined && existing.mapperNamespace === undefined) {
+      existing.mapperNamespace = candidate.mapperNamespace;
+    }
+    if (candidate.statementId !== undefined && existing.statementId === undefined) {
+      existing.statementId = candidate.statementId;
+    }
+    if (candidate.statementType !== undefined && existing.statementType === undefined) {
+      existing.statementType = candidate.statementType;
+    }
+    if (candidate.placeholderExpression !== undefined && existing.placeholderExpression === undefined) {
+      existing.placeholderExpression = candidate.placeholderExpression;
+    }
   }
   return { merged: [...byKey.values()], excluded };
 }
@@ -1032,6 +1052,11 @@ function toCandidate(mutable: MutableCandidate): SecurityCandidate {
     reason: mutable.reason,
     rule_ids: [...mutable.ruleIds].sort(),
     ...(categories.length > 1 && { matched_categories: categories }),
+    ...(mutable.candidateSource !== undefined && { candidate_source: mutable.candidateSource }),
+    ...(mutable.mapperNamespace !== undefined && { mapper_namespace: mutable.mapperNamespace }),
+    ...(mutable.statementId !== undefined && { statement_id: mutable.statementId }),
+    ...(mutable.statementType !== undefined && { statement_type: mutable.statementType }),
+    ...(mutable.placeholderExpression !== undefined && { placeholder_expression: mutable.placeholderExpression }),
   };
 }
 
@@ -1060,6 +1085,60 @@ function compareUnresolved(a: UnresolvedCandidate, b: UnresolvedCandidate): numb
   return a.function < b.function ? -1 : a.function > b.function ? 1 : 0;
 }
 
+/**
+ * Whether one MyBatis XML statement matches an explicit `function_name` query. A simple name matches
+ * the statement/fragment id; a qualified name additionally requires the namespace to match exactly,
+ * so two Mappers that happen to share a statement id are never conflated.
+ */
+function xmlMatchesFunctionQuery(candidate: SecurityCandidate, query: FunctionQuery): boolean {
+  if (query.methodName === undefined || query.methodName.length === 0) return false;
+  if (candidate.statement_id !== query.methodName) return false;
+  if (query.classPart !== undefined) return candidate.mapper_namespace === query.classPart;
+  return true;
+}
+
+/**
+ * Turn the snapshot's MyBatis Mapper XML candidates into matcher candidates. They only ever belong to
+ * the `injection` class, enter the SQL Sink category, and reuse the exact same de-dup, sort and
+ * pagination path as Java candidates. `rule_ids` stay empty (no rule ever produced them).
+ */
+function xmlCandidatesForQuery(index: RawIndexFile, options: CollectOptions): MutableCandidate[] {
+  if (options.type !== 'injection') return [];
+  const xml = index.mybatisXmlCandidates ?? [];
+  if (xml.length === 0) return [];
+  const query =
+    options.functionName !== undefined && options.functionName.trim().length > 0
+      ? parseFunctionQuery(options.functionName)
+      : undefined;
+  const out: MutableCandidate[] = [];
+  for (const candidate of xml) {
+    if (query !== undefined && !xmlMatchesFunctionQuery(candidate, query)) continue;
+    out.push({
+      role: candidate.role,
+      vulnerabilityTypes: new Set(candidate.vulnerability_types),
+      categories: new Set([candidate.category]),
+      file: candidate.file,
+      line: candidate.line,
+      column: candidate.column ?? 0,
+      ...(candidate.containing_symbol !== undefined && { symbol: candidate.containing_symbol }),
+      function: candidate.function,
+      confidence: candidate.confidence,
+      code: candidate.code,
+      constantState: candidate.constant_state,
+      reason: candidate.reason,
+      ruleIds: [],
+      candidateSource: 'mybatis_xml',
+      ...(candidate.mapper_namespace !== undefined && { mapperNamespace: candidate.mapper_namespace }),
+      ...(candidate.statement_id !== undefined && { statementId: candidate.statement_id }),
+      ...(candidate.statement_type !== undefined && { statementType: candidate.statement_type }),
+      ...(candidate.placeholder_expression !== undefined && {
+        placeholderExpression: candidate.placeholder_expression,
+      }),
+    });
+  }
+  return out;
+}
+
 /** Collect, filter, de-duplicate, and deterministically order every candidate for a query. */
 export function collectCandidates(index: RawIndexFile, ruleSet: LoadedRuleSet, options: CollectOptions): CollectResult {
   const counters = { matched: 0, filtered: 0, rejectedType: 0, rejectedSignature: 0, lowConfidence: 0 };
@@ -1077,6 +1156,10 @@ export function collectCandidates(index: RawIndexFile, ruleSet: LoadedRuleSet, o
     const rules = ruleSet.rules.filter((rule) => rule.vulnerability_types.includes(options.type));
     collectClassified(buildRuleLookup(rules), index, matched, unresolvedAcc, counters, 'recall', classifiedKeys);
   }
+
+  // MyBatis Mapper XML `${...}` sinks join the same candidate pool (injection only) before de-dup,
+  // ordering and pagination, so they share the unified sort/dedup/page pipeline with Java candidates.
+  for (const candidate of xmlCandidatesForQuery(index, options)) matched.push(candidate);
 
   const { merged, excluded } = mergeDuplicates(matched);
   const classified = merged.filter((candidate) => candidate.role !== 'unclassified');

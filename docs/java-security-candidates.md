@@ -1,8 +1,9 @@
 # Java source/sink candidate retriever (`find_security_candidates`)
 
 `find_security_candidates` is a **read-only navigation aid** for the Pre-Recon and Recon agents. It
-uses a curated Java source/sink rule set plus a lightweight Tree-sitter AST scan to return *possible*
-source, sink, transform, and security-boundary locations as `xx.java:line`. The agent still performs
+uses a curated Java source/sink rule set plus a lightweight Tree-sitter AST scan, and a MyBatis
+Mapper XML scanner, to return *possible* source, sink, transform, and security-boundary locations as
+`file:line`. The agent still performs
 the source reading, path tracing, and vulnerability judgement itself.
 
 The complete candidate list for the requested page is written to a scratchpad file
@@ -34,7 +35,9 @@ and `warnings`. The full result is the file at `results_file` (target-relative P
 contains the header line plus every candidate on the page. Each candidate carries `role`,
 `vulnerability_types`, `category`, `file` (source-root-relative POSIX path), `line`, `column`,
 `containing_symbol`, `function`, `resolved_api`, `confidence`, `code`, `constant_state`, `reason`,
-`rule_ids`, and the optional `matched_categories`. If the artifact cannot be written, the tool falls
+`rule_ids`, and the optional `matched_categories`. MyBatis XML candidates additionally carry
+`candidate_source` (`mybatis_xml`), `mapper_namespace`, `statement_id`, `statement_type` and
+`placeholder_expression`. If the artifact cannot be written, the tool falls
 back to a capped inline list with a warning.
 
 For an ordinary category query (`function_name` omitted) the page holds **only** candidates with type
@@ -54,6 +57,9 @@ never enters the report. See *Type resolution and result split* below.
   `role: "unclassified"`, `confidence: "name_only"`.
 - A project method absent from the dictionary (e.g. `executeSql`) is returned as `unclassified`.
 - Language-specific API names are never auto-aliased (there is no `sprintf` → `String.format` bridge).
+- A MyBatis XML candidate matches a simple `function_name` against its `statement_id` (or `<sql>`
+  fragment id); a qualified name additionally requires the `mapper_namespace` to match exactly, so two
+  Mappers that share a statement id are never conflated.
 
 A function-name query may put its `unclassified` leads on its own page (that is its purpose: the agent
 named the API). Those leads never appear in an ordinary category page and never reach the automatic
@@ -240,10 +246,16 @@ See `docs/java-security-rule-expansion.md` for the counts, acceptance results an
 
 ## Coverage and known gaps
 
-- **Java only.** Non-Java projects return an empty, `complete` result and the agent falls back to the
-  normal analysis flow.
-- **MyBatis mapper XML is not scanned in this revision.** XML `${...}` sinks are explicitly reported
-  as a gap in `warnings`; the tool does not claim full Java SQL sink coverage.
+- **Java plus MyBatis Mapper XML.** Non-Java, non-Mapper-XML files are not scanned; a project with
+  neither returns an empty, `complete` result and the agent falls back to the normal analysis flow.
+- **MyBatis Mapper XML `${...}` sinks are covered (injection only).** The scanner recognizes a
+  `<mapper>` root (by a non-empty `namespace` or a MyBatis mapper DOCTYPE), walks `<select>`/`<insert>`/
+  `<update>`/`<delete>`/`<sql>` and their nested dynamic tags plus CDATA and `<selectKey>`, and reports
+  every `${...}` string substitution as a structural SQL Sink. `#{...}` (PreparedStatement binding) is
+  **not** a sink, and neither are XML comments, attributes, `<resultMap>` text or non-Mapper XML. `<include>`
+  expansion, parameter Java types and data-flow are deliberately not analyzed — the agent does that by hand.
+- **MyBatis XML candidates never claim a vulnerability.** They are structural leads only; runtime
+  controllability and whitelist validation are not analyzed.
 - **No cross-procedure/trace analysis.** Only per-call positions are reported.
 - **Bounded type resolution.** Type evidence comes first from the JavaParser/Symbol-Solver pass, then
   (when that is disabled or cannot resolve a site) from the Tree-sitter index: imports, explicit
@@ -266,7 +278,10 @@ node scripts/test-java-security-symbol-resolver.mjs   # builds the resolver firs
 `test-java-security-importer.mjs` covers the T01-T17 conversion/merge acceptance cases.
 `test-java-security-candidates.mjs` copies `scripts/fixtures/java-security/repo` and
 `scripts/fixtures/java-security/upstream` into temporary directories and covers T04, T18-T23, T26,
-T28 and T29-T31 (SQL/command/XSS/SSRF/auth/authz retention and filtering, real upstream APIs matched
+T28, T29-T31 and the MyBatis XML cases T-XML-01..T-XML-17 (selector/statement/fragment/CDATA/`<selectKey>`
+`${...}` sinks, `#{...}`/comment/attribute/`<resultMap>`/non-Mapper exclusions, exact `${` line/column
+on LF/CRLF/Chinese/CDATA, injection-only admission, unified `function_name` search, unified sort/pagination
+and MyBatis XML cache invalidation) (SQL/command/XSS/SSRF/auth/authz retention and filtering, real upstream APIs matched
 without a `function_name`, five-category pagination, cursor/rule-hash binding, concurrency, the
 disable switch, sub-agent role→class resolution, and the automatic prefetch block including its
 no-audit-leak guarantee). It disables the optional solver so the legacy Tree-sitter recall path stays

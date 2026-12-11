@@ -19,9 +19,9 @@ export const VULNERABILITY_TYPES = ['injection', 'xss', 'ssrf', 'auth', 'authz']
 export type VulnerabilityType = (typeof VULNERABILITY_TYPES)[number];
 
 /** Bumped whenever the persisted raw index layout changes; part of the cache key. */
-export const INDEX_SCHEMA_VERSION = 2;
+export const INDEX_SCHEMA_VERSION = 3;
 /** Bumped whenever the deterministic sort/pagination layout changes. */
-export const SORT_VERSION = 2;
+export const SORT_VERSION = 3;
 /** Bumped whenever the rule schema changes; part of the cache key. */
 export const RULE_SCHEMA_VERSION = 1;
 
@@ -42,6 +42,33 @@ export type MatchConfidence = 'exact_signature' | 'type_inferred' | 'context_sup
 export type ConstState = 'constant' | 'dynamic' | 'unknown' | 'not_applicable';
 export type ConstantFilter = 'never' | 'proven_constant_only' | 'format_aware';
 export type MatchKind = 'method_call' | 'constructor' | 'annotation' | 'xml_mapper';
+
+/**
+ * Where a candidate came from. Java rule matches leave it implicit; MyBatis Mapper XML `${...}`
+ * substitution sinks set `mybatis_xml`. The field is additive and never changes existing semantics.
+ */
+export type CandidateSource = 'java_rule' | 'mybatis_xml';
+
+/**
+ * Which MyBatis statement/fragment a `${...}` placeholder was found in. `sql_fragment` is a reusable
+ * `<sql>` fragment; `selectKey` is the nested `<selectKey>` text under an outer insert/update whose id
+ * is the owning statement id.
+ */
+export type MyBatisStatementType = 'select' | 'insert' | 'update' | 'delete' | 'selectKey' | 'sql_fragment';
+
+/** Aggregate MyBatis Mapper XML scanner counters for one snapshot. */
+export interface MyBatisXmlScanStats {
+  /** XML files read and checked by the scanner (pre-screen plus any DOM parse attempt). */
+  readonly xml_files_scanned: number;
+  /** XML files whose root element was confirmed to be a MyBatis `<mapper>`. */
+  readonly mapper_files_detected: number;
+  /** XML files whose parse failed (fatal parse error); the workflow continues regardless. */
+  readonly xml_parse_errors: number;
+  /** De-duplicated number of `${...}` injection sink candidates produced. */
+  readonly xml_candidates: number;
+  /** `${` occurrences with no matching `}` (not emitted as candidates). */
+  readonly malformed_placeholders: number;
+}
 export type SensitiveTarget = 'argument' | 'receiver' | 'return' | 'parameter' | 'annotation' | 'xml_body' | 'none';
 
 /** Overall state of the batch symbol-resolution pass for one snapshot. */
@@ -254,6 +281,10 @@ export interface RawIndexFile {
   readonly files: readonly FileIndexEntry[];
   /** Symbol-resolution identity for this snapshot; absent on a legacy/raw Tree-sitter-only index. */
   readonly symbol?: SymbolResolutionMeta;
+  /** MyBatis Mapper XML injection sink candidates for this snapshot; `[]` when none were found. */
+  readonly mybatisXmlCandidates?: readonly SecurityCandidate[];
+  /** Aggregate MyBatis Mapper XML scanner counters for this snapshot. */
+  readonly mybatisXmlStats?: MyBatisXmlScanStats;
 }
 
 export interface SecurityCandidate {
@@ -274,6 +305,16 @@ export interface SecurityCandidate {
   readonly rule_ids: readonly string[];
   /** Sorted, de-duplicated categories of every rule that matched this role/position. */
   readonly matched_categories?: readonly string[];
+  /** Set to `mybatis_xml` for Mapper XML `${...}` sinks; omitted on Java rule candidates. */
+  readonly candidate_source?: CandidateSource;
+  /** MyBatis mapper `namespace` attribute; present only for MyBatis XML candidates. */
+  readonly mapper_namespace?: string;
+  /** Owning statement or fragment id; present only for MyBatis XML candidates. */
+  readonly statement_id?: string;
+  /** Owning statement/fragment kind; present only for MyBatis XML candidates. */
+  readonly statement_type?: MyBatisStatementType;
+  /** Full `${...}` placeholder text; present only for MyBatis XML candidates. */
+  readonly placeholder_expression?: string;
 }
 
 /**
@@ -325,6 +366,14 @@ export interface CandidateStats {
   readonly rejected_signature_mismatch: number;
   readonly filtered_low_confidence: number;
   readonly by_confidence: Readonly<Record<MatchConfidence, number>>;
+  /** MyBatis Mapper XML files read and checked for this snapshot. */
+  readonly mybatis_xml_files_scanned: number;
+  /** MyBatis `<mapper>` files confirmed for this snapshot. */
+  readonly mybatis_mapper_files: number;
+  /** MyBatis Mapper XML parse failures for this snapshot. */
+  readonly mybatis_xml_parse_errors: number;
+  /** De-duplicated MyBatis XML `${...}` candidates in this snapshot (echoed, query-independent). */
+  readonly mybatis_xml_candidates: number;
 }
 
 export type FindStatus = 'complete' | 'partial' | 'unavailable' | 'invalid_cursor';

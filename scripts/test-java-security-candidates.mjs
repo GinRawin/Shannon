@@ -9,7 +9,7 @@
  * acceptance cases in Shannon_Java_Source_Sink_Agent_Tool_开发实施文档.md (§6.4, §11.1, §11.2).
  */
 import assert from 'node:assert/strict';
-import { cp, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { access, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -44,6 +44,52 @@ async function lineOf(relative, needle) {
 
 function at(candidates, relative, line) {
   return candidates.find((candidate) => candidate.file.endsWith(relative) && candidate.line === line);
+}
+
+const mapperXml = 'src/main/resources/mapper/UserMapper.xml';
+const commentXml = 'src/main/resources/mapper/CommentMapper.xml';
+const nonMapperXml = 'src/main/resources/application.xml';
+
+async function lineOfXml(baseDir, relative, needle) {
+  const text = await readFile(path.join(baseDir, relative), 'utf8');
+  const index = text.split(/\r\n|\r|\n/).findIndex((line) => line.includes(needle));
+  assert.ok(index >= 0, `fixture ${relative} must contain ${needle}`);
+  return index + 1;
+}
+
+function xmlCandidatesOf(candidates, { expr, statementId, statementType } = {}) {
+  return candidates.filter(
+    (c) =>
+      c.candidate_source === 'mybatis_xml' &&
+      (expr === undefined || c.placeholder_expression === expr) &&
+      (statementId === undefined || c.statement_id === statementId) &&
+      (statementType === undefined || c.statement_type === statementType),
+  );
+}
+
+function xmlCandidate(candidates, filter = {}) {
+  return xmlCandidatesOf(candidates, filter)[0];
+}
+
+/** A candidate's (line, column) must point at the `$` of `${...}` in the *raw* file, including CRLF. */
+async function assertXmlPosition(baseDir, candidate, relative) {
+  const text = await readFile(path.join(baseDir, relative), 'utf8');
+  const lineText = text.split(/\r\n|\r|\n/)[candidate.line - 1];
+  assert.ok(lineText !== undefined, `line ${candidate.line} of ${relative} must exist`);
+  assert.equal(
+    lineText[candidate.column - 1],
+    '$',
+    `candidate position ${relative}:${candidate.line}:${candidate.column} must be the start of ${candidate.placeholder_expression}`,
+  );
+}
+
+async function pathExists(target) {
+  try {
+    await access(target);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function lineOfIn(baseDir, relative, needle) {
@@ -235,18 +281,229 @@ const ok = (condition, message) => {
   ok(result.stats.files_scanned === 0, 'non-Java project scans zero Java files');
 }
 
-// --- §5.3 / §11.3: MyBatis XML coverage gap is always disclosed --------------------------------
+// --- MyBatis Mapper XML is now scanned (no stale coverage-gap warning) -------------------------
 {
   const fresh = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 5 }, { sourceDir: dir, config });
-  const hasGap = (result) => result.warnings.some((warning) => warning.includes('MyBatis'));
-  ok(hasGap(fresh), 'a cold query discloses the MyBatis XML coverage gap');
+  const stale = (result) =>
+    result.warnings.some((warning) => warning.includes('MyBatis') && /not enabled|not scanned|not supported/u.test(warning));
+  ok(!stale(fresh), 'a cold query emits no "MyBatis XML not scanned" warning');
 
   const handle = await getSecurityIndex(dir, config);
   ok(handle.fromCache, 'the second index request is served from cache');
+  ok(!stale(handle), 'a cache hit emits no stale MyBatis coverage-gap warning');
+}
+
+// --- T-XML-01..T-XML-16: MyBatis Mapper XML ${...} sinks ----------------------------------------
+{
+  const injection = await query({ vulnerability_type: 'injection', limit: 100 });
+  const xml = xmlCandidatesOf(injection.candidates);
+  ok(xml.length === 12, 'T-XML UserMapper produces 12 ${...} injection sinks');
+  ok(injection.stats.mybatis_xml_candidates === 12, 'T-XML stats report 12 de-duplicated XML candidates');
+  ok(injection.stats.mybatis_mapper_files === 2, 'T-XML stats report exactly 2 MyBatis mapper files');
+  ok(injection.stats.mybatis_xml_files_scanned === 3, 'T-XML stats report all 3 checked XML files');
+  ok(injection.stats.mybatis_xml_parse_errors === 0, 'T-XML fixtures parse without error');
+
+  // T-XML-01 <select>
+  const sel = xmlCandidate(injection.candidates, { expr: '${column}', statementId: 'searchUsers' });
+  ok(sel !== undefined && sel.category === 'sql' && sel.role === 'sink' && sel.confidence === 'structural', 'T-XML-01 select ${column} is a structural sql sink');
+  ok(sel.mapper_namespace === 'com.example.mapper.UserMapper' && sel.statement_type === 'select', 'T-XML-01 keeps namespace and statement type');
+  ok(sel.function === 'com.example.mapper.UserMapper.searchUsers' && sel.containing_symbol === sel.function, 'T-XML-01 function is namespace.statementId');
+  ok(sel.constant_state === 'unknown' && sel.rule_ids.length === 0, 'T-XML-01 has unknown constant state and no rule ids');
+  ok(sel.reason.includes('${column}') && sel.reason.includes('PreparedStatement') && sel.reason.includes('not been analyzed'), 'T-XML-01 reason states string substitution without claiming SQLi');
+  await assertXmlPosition(dir, sel, mapperXml);
+
+  // T-XML-02 <insert>
+  const ins = xmlCandidate(injection.candidates, { expr: '${table}', statementId: 'insertUser' });
+  ok(ins !== undefined && ins.statement_type === 'insert', 'T-XML-02 insert ${table} is a sink');
+
+  // T-XML-03 <update>
+  const upd = xmlCandidate(injection.candidates, { expr: '${column}', statementId: 'updateUser' });
+  ok(upd !== undefined && upd.statement_type === 'update', 'T-XML-03 update ${column} is a sink');
+
+  // T-XML-04 <delete>
+  const del = xmlCandidate(injection.candidates, { expr: '${condition}', statementId: 'deleteUser' });
+  ok(del !== undefined && del.statement_type === 'delete', 'T-XML-04 delete ${condition} is a sink');
+
+  // T-XML-05 <sql> fragment with two placeholders
+  const frag = xmlCandidatesOf(injection.candidates, { expr: '${alias}', statementId: 'userColumns' });
+  ok(frag.length === 2 && frag.every((c) => c.statement_type === 'sql_fragment'), 'T-XML-05 <sql> fragment yields two ${alias} sinks');
+  ok(frag[0].column !== frag[1].column, 'T-XML-05 the two fragment placeholders keep distinct columns');
+
+  // T-XML-06 <if>
+  ok(xmlCandidate(injection.candidates, { expr: '${name}', statementId: 'findByCondition' }) !== undefined, 'T-XML-06 ${name} inside <if> is a sink');
+
+  // T-XML-07 <foreach>
+  ok(xmlCandidate(injection.candidates, { expr: '${id}', statementId: 'findByCondition' }) !== undefined, 'T-XML-07 ${id} inside <foreach> is a sink');
+
+  // T-XML-08 CDATA
+  const cdata = xmlCandidate(injection.candidates, { expr: '${id}', statementId: 'cdataUser' });
+  ok(cdata !== undefined, 'T-XML-08 CDATA ${id} is a sink');
+  await assertXmlPosition(dir, cdata, mapperXml);
+
+  // T-XML-09 two placeholders in one text node
+  const two = xmlCandidatesOf(injection.candidates, { statementId: 'searchByColumns' });
+  ok(two.length === 2 && two[0].line === two[1].line, 'T-XML-09 one text node with two ${} yields two same-line sinks');
+
+  // T-XML-10 nested <selectKey>
+  const sk = xmlCandidate(injection.candidates, { expr: '${seq}', statementType: 'selectKey' });
+  ok(sk !== undefined && sk.statement_id === 'insertUser', 'T-XML-10 <selectKey> ${seq} links to the outer insert id');
+
+  // T-XML-11 #{...} is never a sink
+  ok(xml.every((c) => !c.placeholder_expression.includes('#{')), 'T-XML-11 #{...} is never a ${...} sink');
+  ok(xmlCandidatesOf(injection.candidates, { expr: '#{value}' }).length === 0, 'T-XML-11 #{value} produces no candidate');
+
+  // T-XML-12..16 comment / attribute / include refid / resultMap / non-Mapper XML
   ok(
-    handle.warnings.some((warning) => warning.includes('MyBatis')),
-    'a cache hit still discloses the MyBatis XML coverage gap',
+    injection.candidates.every((c) => !(c.candidate_source === 'mybatis_xml' && c.file.endsWith(commentXml))),
+    'T-XML-12/13/14/16 comment, attribute, <include refid> and <resultMap> produce no XML sink',
   );
+  ok(
+    injection.candidates.every((c) => !(c.candidate_source === 'mybatis_xml' && c.file.endsWith(nonMapperXml))),
+    'T-XML-15 a non-Mapper XML file is never scanned',
+  );
+
+  // T-XML: exact line. The multi-line statement must report the ${ line, not the <select> line.
+  const expectedLine = await lineOfXml(dir, mapperXml, '${column} = #{value}');
+  ok(sel.line === expectedLine, 'T-XML the reported line is the ${...} line, not the <select> line');
+  ok(sel.line !== (await lineOfXml(dir, mapperXml, '<select id="searchUsers"')), 'T-XML position is not the statement start line');
+
+  // T-XML: every XML candidate carries the full metadata set.
+  ok(
+    xml.every(
+      (c) => c.candidate_source === 'mybatis_xml' && c.statement_type !== undefined && c.placeholder_expression !== undefined,
+    ),
+    'T-XML every candidate keeps candidate_source, statement_type and placeholder_expression',
+  );
+}
+
+// --- T-XML: XML candidates only enter Injection -------------------------------------------------
+{
+  for (const type of ['xss', 'ssrf', 'auth', 'authz']) {
+    const r = await query({ vulnerability_type: type, limit: 100 });
+    ok(
+      r.candidates.every((c) => c.candidate_source !== 'mybatis_xml') && r.stats.mybatis_xml_candidates === 12,
+      `T-XML-query ${type} returns no XML candidates (stats still echo the XML count)`,
+    );
+  }
+}
+
+// --- T-XML: function_name matches statement id and namespace.statementId ------------------------
+{
+  const bySimple = await query({ vulnerability_type: 'injection', limit: 100, function_name: 'searchUsers' });
+  ok(xmlCandidate(bySimple.candidates, { statementId: 'searchUsers' }) !== undefined, 'T-XML simple function_name matches the XML statement id');
+
+  const byFull = await query({ vulnerability_type: 'injection', limit: 100, function_name: 'com.example.mapper.UserMapper.searchUsers' });
+  ok(xmlCandidate(byFull.candidates, { statementId: 'searchUsers' }) !== undefined, 'T-XML full namespace.statementId matches');
+
+  const fragById = await query({ vulnerability_type: 'injection', limit: 100, function_name: 'userColumns' });
+  ok(xmlCandidatesOf(fragById.candidates, { statementId: 'userColumns' }).length === 2, 'T-XML a <sql> fragment matches by its simple id');
+
+  const foreignNs = await query({ vulnerability_type: 'injection', limit: 100, function_name: 'com.other.OtherMapper.searchUsers' });
+  ok(xmlCandidate(foreignNs.candidates, { statementId: 'searchUsers' }) === undefined, 'T-XML a foreign namespace never matches a statement id');
+}
+
+// --- T-XML: XML participates in unified sort/pagination & snapshot/cache invalidation -----------
+{
+  const full = await query({ vulnerability_type: 'injection', limit: 100 });
+  ok(full.candidates.some((c) => c.candidate_source === 'mybatis_xml'), 'T-XML XML candidates join the unified ordered page');
+  const pageIds = [];
+  let cursor;
+  let guard = 0;
+  for (;;) {
+    const page = await query({ vulnerability_type: 'injection', limit: 3, ...(cursor ? { cursor } : {}) });
+    for (const candidate of page.candidates) pageIds.push(candidate.id);
+    if (!page.has_more) break;
+    cursor = page.next_cursor;
+    guard += 1;
+    assert.ok(guard < 100, 'XML pagination terminates');
+  }
+  ok(new Set(pageIds).size === pageIds.length, 'T-XML paged traversal never repeats a candidate');
+  ok(JSON.stringify(pageIds) === JSON.stringify(full.candidates.map((c) => c.id)), 'T-XML XML candidates share the deterministic page order');
+}
+
+// --- T-XML: cache identity includes the XML content ---------------------------------------------
+{
+  const cacheDir = await mkdtemp(path.join(tmpdir(), 'shannon-jsec-xmlcache-'));
+  await cp(fixture, cacheDir, { recursive: true });
+  resetSecurityIndexCache();
+
+  const first = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 100 }, { sourceDir: cacheDir, config });
+  const s1 = first.snapshot_id;
+  const firstPage = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 3 }, { sourceDir: cacheDir, config });
+  ok(firstPage.next_cursor !== undefined, 'T-XML first snapshot has a next cursor');
+
+  resetSecurityIndexCache();
+  const again = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 100 }, { sourceDir: cacheDir, config });
+  ok(again.snapshot_id === s1, 'T-XML identical content keeps the same snapshot id');
+  const handle = await getSecurityIndex(cacheDir, config);
+  ok(handle.fromCache, 'T-XML a repeated scan is served from the disk cache');
+
+  const mapperPath = path.join(cacheDir, mapperXml);
+  const originalXml = await readFile(mapperPath, 'utf8');
+  await writeFile(mapperPath, originalXml.replace('${condition}', '${condition2}'), 'utf8');
+  resetSecurityIndexCache();
+  const modified = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 100 }, { sourceDir: cacheDir, config });
+  ok(modified.snapshot_id !== s1, 'T-XML editing a ${...} changes the snapshot id');
+
+  await rm(path.join(cacheDir, commentXml), { force: true });
+  resetSecurityIndexCache();
+  const deleted = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 100 }, { sourceDir: cacheDir, config });
+  ok(deleted.snapshot_id !== modified.snapshot_id, 'T-XML deleting a mapper changes the snapshot id');
+
+  await writeFile(
+    path.join(cacheDir, 'src/main/resources/mapper/ExtraMapper.xml'),
+    '<mapper namespace="com.example.mapper.ExtraMapper"><select id="x">SELECT ${extra}</select></mapper>',
+    'utf8',
+  );
+  resetSecurityIndexCache();
+  const added = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 100 }, { sourceDir: cacheDir, config });
+  ok(added.snapshot_id !== deleted.snapshot_id, 'T-XML adding a mapper changes the snapshot id');
+  ok(added.stats.mybatis_xml_candidates === 13, 'T-XML the added mapper contributes its ${...} candidate');
+
+  const stale = await findSecurityCandidates(
+    { vulnerability_type: 'injection', limit: 3, cursor: firstPage.next_cursor },
+    { sourceDir: cacheDir, config },
+  );
+  ok(stale.status === 'invalid_cursor', 'T-XML a cursor from the old XML snapshot is rejected');
+
+  ok(!(await pathExists(path.join(cacheDir, '.shannon/cache/security-candidates/v2'))), 'T-XML no v2 cache directory is used');
+  const manifest = JSON.parse(await readFile(path.join(cacheDir, '.shannon/cache/security-candidates/v3/manifest.json'), 'utf8'));
+  ok(manifest.indexSchemaVersion === 3, 'T-XML the manifest records index schema v3');
+}
+
+// --- T-XML: XML parse failures and limits degrade without breaking the workflow -----------------
+{
+  const brokenDir = await mkdtemp(path.join(tmpdir(), 'shannon-jsec-xmlbroken-'));
+  await cp(fixture, brokenDir, { recursive: true });
+  await writeFile(
+    path.join(brokenDir, 'src/main/resources/mapper/BrokenMapper.xml'),
+    '<mapper namespace="m"><select id="s">SELECT ${x}</mapper>',
+    'utf8',
+  );
+  resetSecurityIndexCache();
+  const broken = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 100 }, { sourceDir: brokenDir, config });
+  ok(broken.status === 'partial', 'T-XML an unparsable Mapper XML yields partial');
+  ok(broken.stats.mybatis_xml_parse_errors >= 1, 'T-XML the parse error is counted');
+  ok(broken.warnings.some((warning) => warning.includes('failed to parse XML')), 'T-XML the parse error is disclosed');
+  ok(broken.candidates.some((c) => c.candidate_source === 'mybatis_xml'), 'T-XML a bad file does not hide the good files\' candidates');
+
+  const noMapper = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 10 }, { sourceDir: nonJavaDir, config });
+  ok(noMapper.status === 'complete', 'T-XML a project without Mapper XML stays complete');
+}
+
+// --- T-XML: the tool surfaces MyBatis XML metadata ----------------------------------------------
+{
+  const { createSecurityCandidatesTool } = await import('../apps/worker/dist/ai/pi/security-candidates-tool.js');
+  const toolDir = await mkdtemp(path.join(tmpdir(), 'shannon-jsec-xmltool-'));
+  await cp(fixture, toolDir, { recursive: true });
+  const tool = createSecurityCandidatesTool(toolDir);
+  const res = await tool.execute('xml-call', { vulnerability_type: 'injection', limit: 100 });
+  const inline = res.content[0].text;
+  ok(res.details.mybatis_xml_candidates === 12, 'T-XML tool details expose the XML candidate count');
+  const artifact = await readFile(path.join(toolDir, res.details.results_file), 'utf8');
+  ok(artifact.includes('mapper_namespace=com.example.mapper.UserMapper'), 'T-XML results_file keeps the mapper namespace');
+  ok(artifact.includes('expression=${column}') && artifact.includes('statement_id=searchUsers'), 'T-XML results_file keeps expression and statement id');
+  ok(inline.includes('expression=${') && inline.includes('mapper_namespace='), 'T-XML the inline preview surfaces XML metadata');
 }
 
 // --- §11.1: file errors degrade to partial without blocking the caller -----------------------
@@ -520,6 +777,19 @@ const ok = (condition, message) => {
   const broadFiles = broadBlock.match(/\bresults_file=/g) ?? [];
   ok(broadFiles.length === 5, 'T30 a keyword-less role prefetches all five classes');
 
+  // T-XML: an injection sub-agent's prefetched artifact is the unified page, so it carries the
+  // MyBatis Mapper XML `${...}` sinks along with the Java SQL candidates.
+  const injectionBlock = await prefetch({ description: 'SQL injection sink hunter', prompt: 'Find SQL injection sinks.' });
+  ok(typeof injectionBlock === 'string' && injectionBlock.includes('<security_candidates>'), 'T-XML an injection sub-agent gets a prefetch block');
+  const injectionArtifact = await readFile(
+    path.join(dir, `${SECURITY_CANDIDATES_RESULTS_SUBDIR}/injection.txt`),
+    'utf8',
+  );
+  ok(
+    injectionArtifact.includes('mapper_namespace=') && injectionArtifact.includes('statement_type='),
+    'T-XML the prefetched injection artifact carries the MyBatis XML sinks',
+  );
+
   // T31: the disable switch turns the prefetch into a no-op.
   const previous = process.env.SHANNON_SECURITY_CANDIDATES_ENABLED;
   process.env.SHANNON_SECURITY_CANDIDATES_ENABLED = 'false';
@@ -564,6 +834,122 @@ const ok = (condition, message) => {
     JSON.stringify(concurrentInjection.candidates.map((c) => c.id)) === JSON.stringify(sequential.candidates.map((c) => c.id)),
     'T28 concurrent results match the sequential result',
   );
+}
+
+// --- T-XML §15.3: standalone scanner positions on LF / CRLF / Chinese / CDATA --------------------
+{
+  const { scanMyBatisMapperXml } = await import('../apps/worker/dist/services/java-security/mybatis-xml.js');
+  // The candidate's (line, column) must point at the '$' of `${...}` in the raw text, whose line
+  // endings may be LF or CRLF and whose line may contain multi-byte characters.
+  const expectDollar = (label, xml) => {
+    const candidate = scanMyBatisMapperXml('probe.xml', xml).candidates[0];
+    ok(candidate !== undefined, `${label} placeholder is a sink`);
+    if (candidate === undefined) return;
+    const line = xml.split(/\r\n|\r|\n/)[candidate.line - 1];
+    ok(line !== undefined && line[candidate.column - 1] === '$', `${label} position points at the placeholder start`);
+  };
+  expectDollar('T-XML-pos LF', '<mapper namespace="m">\n  <select id="s">\n    SELECT ${a}\n  </select>\n</mapper>');
+  expectDollar('T-XML-pos CRLF', '<mapper namespace="m">\r\n  <select id="s">\r\n    SELECT ${a} FROM t\r\n  </select>\r\n</mapper>');
+  expectDollar('T-XML-pos Chinese', '<mapper namespace="m">\n  <select id="s">\n    SELECT 中文 ${a} 汉字\n  </select>\n</mapper>');
+  expectDollar('T-XML-pos CDATA-CRLF', '<mapper namespace="m">\r\n<select id="s"><![CDATA[\r\nSELECT ${a}\r\n]]></select>\r\n</mapper>');
+
+  // A MyBatis mapper DOCTYPE alone identifies the file even without a namespace; no remote DTD is
+  // fetched (an unknown host must not stall or fail the parse).
+  const dtdOnly = scanMyBatisMapperXml(
+    'dtd.xml',
+    '<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">\n<mapper>\n  <select id="s">SELECT ${a}</select>\n</mapper>',
+  );
+  ok(dtdOnly.stats.mapper_files_detected === 1 && dtdOnly.candidates.length === 1, 'T-XML a MyBatis mapper DOCTYPE alone identifies the mapper');
+  ok(
+    dtdOnly.candidates[0].mapper_namespace === undefined && dtdOnly.candidates[0].function === 's',
+    'T-XML a DTD-only mapper keeps the statement id without inventing a namespace',
+  );
+  const remoteDtd = scanMyBatisMapperXml(
+    'remote.xml',
+    '<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://example.invalid/mybatis-3-mapper.dtd">\n<mapper namespace="m"><select id="s">SELECT ${a}</select></mapper>',
+  );
+  ok(remoteDtd.candidates.length === 1, 'T-XML a remote Mapper DOCTYPE is parsed locally, never fetched');
+
+  // An unclosed `${` yields no candidate but is counted and disclosed; a bare <mapper> is not a mapper.
+  const unclosed = scanMyBatisMapperXml('unclosed.xml', '<mapper namespace="m">\n  <select id="s">SELECT ${a</select>\n</mapper>');
+  ok(unclosed.candidates.length === 0 && unclosed.stats.malformed_placeholders === 1, 'T-XML an unclosed placeholder yields no candidate and is counted malformed');
+  ok(unclosed.warnings.some((warning) => warning.includes('incomplete MyBatis placeholder')), 'T-XML an unclosed placeholder is disclosed as a warning');
+  const bareMapper = scanMyBatisMapperXml('bare.xml', '<mapper><select id="s">SELECT ${a}</select></mapper>');
+  ok(bareMapper.candidates.length === 0 && bareMapper.stats.mapper_files_detected === 0, 'T-XML a bare <mapper> without namespace or DOCTYPE is not scanned');
+}
+
+// --- T-XML §15.6: excluded dirs, symlinks, size limit and the per-extension budget ---------------
+{
+  const mapper = (namespace, expression) =>
+    `<mapper namespace="${namespace}"><select id="s">SELECT $\{${expression}}</select></mapper>`;
+
+  const walkDir = await mkdtemp(path.join(tmpdir(), 'shannon-jsec-xmlwalk-'));
+  await mkdir(path.join(walkDir, 'src/main/resources/mapper'), { recursive: true });
+  await mkdir(path.join(walkDir, 'target'), { recursive: true });
+  await mkdir(path.join(walkDir, 'node_modules/pkg'), { recursive: true });
+  await writeFile(path.join(walkDir, 'src/main/resources/mapper/Good.xml'), mapper('good', 'good'), 'utf8');
+  await writeFile(path.join(walkDir, 'target/Excluded.xml'), mapper('excluded', 'excluded'), 'utf8');
+  await writeFile(path.join(walkDir, 'node_modules/pkg/Excluded2.xml'), mapper('excluded2', 'excluded2'), 'utf8');
+  const outsideDir = await mkdtemp(path.join(tmpdir(), 'shannon-jsec-xmloutside-'));
+  const outside = path.join(outsideDir, 'Linked.xml');
+  await writeFile(outside, mapper('linked', 'linked'), 'utf8');
+  await symlink(outside, path.join(walkDir, 'src/main/resources/Linked.xml'));
+
+  resetSecurityIndexCache();
+  const walked = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 100 }, { sourceDir: walkDir, config });
+  ok(walked.stats.mybatis_mapper_files === 1, 'T-XML excluded directories and symlinks add no mapper files');
+  ok(xmlCandidatesOf(walked.candidates, { expr: '${good}' }).length === 1, 'T-XML a mapper under the source root is still scanned');
+  ok(
+    walked.candidates.every(
+      (c) => c.placeholder_expression !== '${excluded}' && c.placeholder_expression !== '${excluded2}',
+    ),
+    'T-XML excluded directories are not scanned',
+  );
+  ok(walked.candidates.every((c) => c.placeholder_expression !== '${linked}'), 'T-XML symbolic links are not followed');
+
+  // maxFileBytes skips an oversized XML file without failing the workflow.
+  const sizeDir = await mkdtemp(path.join(tmpdir(), 'shannon-jsec-xmlsize-'));
+  await mkdir(path.join(sizeDir, 'src/main/resources/mapper'), { recursive: true });
+  await writeFile(
+    path.join(sizeDir, 'src/main/resources/mapper/Big.xml'),
+    '<mapper namespace="big"><select id="s">SELECT ${big}' + ' '.repeat(400) + '</select></mapper>',
+    'utf8',
+  );
+  resetSecurityIndexCache();
+  const small = await findSecurityCandidates(
+    { vulnerability_type: 'injection', limit: 100 },
+    { sourceDir: sizeDir, config: { ...config, maxFileBytes: 200 } },
+  );
+  ok(
+    small.stats.mybatis_xml_files_scanned === 0 && small.stats.mybatis_xml_candidates === 0,
+    'T-XML an oversized Mapper XML is skipped by maxFileBytes',
+  );
+  ok(small.stats.files_skipped >= 1, 'T-XML the skipped oversized XML file is counted');
+
+  // The XML budget is independent of the Java budget: three Mappers but only two Java files, with
+  // maxFiles=2, so Java still scans both files while the third Mapper is dropped.
+  const limitDir = await mkdtemp(path.join(tmpdir(), 'shannon-jsec-xmlcap-'));
+  await mkdir(path.join(limitDir, 'src/main/resources/mapper'), { recursive: true });
+  await mkdir(path.join(limitDir, 'src/main/java/app'), { recursive: true });
+  for (const name of ['A', 'B', 'C']) {
+    await writeFile(path.join(limitDir, `src/main/resources/mapper/${name}.xml`), mapper(name.toLowerCase(), name.toLowerCase()), 'utf8');
+  }
+  await cp(path.join(fixture, dao), path.join(limitDir, dao));
+  await cp(path.join(fixture, handler), path.join(limitDir, handler));
+  resetSecurityIndexCache();
+  const capped = await findSecurityCandidates(
+    { vulnerability_type: 'injection', limit: 100 },
+    { sourceDir: limitDir, config: { ...config, maxFiles: 2 } },
+  );
+  ok(capped.status === 'partial', 'T-XML hitting the per-extension budget marks the scan partial');
+  ok(
+    capped.stats.mybatis_xml_files_scanned === 2 && capped.stats.mybatis_mapper_files === 2,
+    'T-XML at most the XML-specific budget of mapper files is scanned',
+  );
+  ok(xmlCandidatesOf(capped.candidates, { expr: '${c}' }).length === 0, 'T-XML the mapper beyond the XML budget is not scanned');
+  ok(xmlCandidatesOf(capped.candidates, { expr: '${a}' }).length === 1, 'T-XML mappers within the XML budget are scanned');
+  ok(capped.stats.files_scanned === 2, 'T-XML the XML cap does not reduce the Java file budget');
+  ok(at(capped.candidates, dao, lines.sqlConcat) !== undefined, 'T-XML Java injection candidates survive an XML-dominant tree');
 }
 
 console.log(`java-security-candidates: ${checks} assertions passed`);

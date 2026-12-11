@@ -71,6 +71,7 @@ export interface SecurityCandidatesLogEvent {
   readonly returned: number;
   readonly has_more: boolean;
   readonly classified_total: number;
+  readonly mybatis_xml_candidates: number;
   readonly unclassified_total: number;
   readonly unresolved_total: number;
   readonly unresolved_written: number;
@@ -214,12 +215,22 @@ function unresolvedLines(candidate: UnresolvedCandidate): string[] {
 function candidateLines(candidate: SecurityCandidate): string[] {
   const location = `${candidate.file}:${candidate.line}${candidate.column !== undefined ? `:${candidate.column}` : ''}`;
   const symbol = candidate.containing_symbol !== undefined ? ` ${candidate.containing_symbol}` : '';
-  return [
+  const head =
     `- ${location} [${candidate.role}/${candidate.category}] ${candidate.function} ` +
-      `(${candidate.confidence}, const=${candidate.constant_state})${symbol}`,
-    `    ${candidate.code}`,
-    `    ${candidate.reason}`,
-  ];
+    `(${candidate.confidence}, const=${candidate.constant_state})${symbol}`;
+  if (candidate.candidate_source === 'mybatis_xml') {
+    // MyBatis XML candidates keep every piece of XML metadata the agent needs to trace the sink.
+    return [
+      head,
+      ...(candidate.placeholder_expression !== undefined ? [`    expression=${candidate.placeholder_expression}`] : []),
+      ...(candidate.mapper_namespace !== undefined ? [`    mapper_namespace=${candidate.mapper_namespace}`] : []),
+      ...(candidate.statement_type !== undefined ? [`    statement_type=${candidate.statement_type}`] : []),
+      ...(candidate.statement_id !== undefined ? [`    statement_id=${candidate.statement_id}`] : []),
+      `    SQL: ${candidate.code}`,
+      `    Reason: ${candidate.reason}`,
+    ];
+  }
+  return [head, `    ${candidate.code}`, `    ${candidate.reason}`];
 }
 
 function tailLines(output: FindSecurityCandidatesOutput, warnings: readonly string[]): string[] {
@@ -354,6 +365,8 @@ interface SecurityCandidatesQueryRun {
   readonly unresolvedTruncated: boolean;
   /** De-duplicated classified candidates for this query (excludes unclassified navigation). */
   readonly classifiedTotal: number;
+  /** De-duplicated MyBatis XML candidates present in this snapshot (query-independent). */
+  readonly mybatisXmlCandidates: number;
   readonly returned: number;
   readonly status: FindStatus;
   readonly hasMore: boolean;
@@ -467,6 +480,7 @@ async function runSecurityCandidatesQuery(
       returned: output.returned,
       has_more: output.has_more,
       classified_total: output.stats.classified_total,
+      mybatis_xml_candidates: output.stats.mybatis_xml_candidates,
       unclassified_total: output.stats.unclassified_total,
       unresolved_total: unresolvedTotal,
       unresolved_written: unresolvedWritten,
@@ -501,6 +515,7 @@ async function runSecurityCandidatesQuery(
     unresolvedWritten,
     unresolvedTruncated,
     classifiedTotal: output.stats.classified_total,
+    mybatisXmlCandidates: output.stats.mybatis_xml_candidates,
     returned: output.returned,
     status: output.status,
     hasMore: output.has_more,
@@ -517,15 +532,16 @@ export function createSecurityCandidatesTool(
     name: 'find_security_candidates',
     label: 'Find Security Candidates',
     description:
-      'Read-only navigation aid for Java source. Returns possible source/sink/security-boundary ' +
-      'locations (xx.java:line) for a vulnerability type, optionally narrowed by a function or API ' +
-      'name. The complete candidate list for the requested page is written to a Shannon scratchpad ' +
-      'file and its path is returned; the inline response is only a short preview. Name-related calls ' +
-      'whose receiver type could not be proven are written to a separate unresolved_results_file as ' +
-      'navigation leads only, never as Source/Sink. Results are unverified leads; absence of results ' +
-      'is not proof of absence.',
+      'Read-only navigation aid for Java source and MyBatis Mapper XML source/sink candidates. Returns ' +
+      'possible source/sink/security-boundary locations (file:line) for a vulnerability type, optionally ' +
+      'narrowed by a function or API name. MyBatis Mapper XML dollar-brace string-substitution sinks appear as ' +
+      'injection candidates with their namespace, statement id and expression. The complete candidate list ' +
+      'for the requested page is written to a Shannon scratchpad file and its path is returned; the inline ' +
+      'response is only a short preview. Name-related calls whose receiver type could not be proven are ' +
+      'written to a separate unresolved_results_file as navigation leads only, never as Source/Sink. ' +
+      'Results are unverified leads; absence of results is not proof of absence.',
     promptSnippet:
-      'find_security_candidates: write the full Java source/sink/boundary candidate list to a scratchpad file and return its path',
+      'find_security_candidates: write the full Java/MyBatis-XML source/sink/boundary candidate list to a scratchpad file and return its path',
     parameters: Type.Object({
       vulnerability_type: Type.Union(
         VULNERABILITY_TYPES.map((value) => Type.Literal(value)),
@@ -564,6 +580,7 @@ export function createSecurityCandidatesTool(
           ...(run.resultsFile !== undefined && { results_file: run.resultsFile }),
           returned: run.returned,
           classified_total: run.classifiedTotal,
+          mybatis_xml_candidates: run.mybatisXmlCandidates,
           unresolved_total: run.unresolvedTotal,
           unresolved_written: run.unresolvedWritten,
           unresolved_truncated: run.unresolvedTruncated,

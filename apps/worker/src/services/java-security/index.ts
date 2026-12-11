@@ -15,6 +15,12 @@ export {
   type SecurityCandidatesConfig,
 } from './cache.js';
 export { collectCandidates } from './matcher.js';
+export {
+  MYBATIS_XML_PARSER_VERSION,
+  MYBATIS_XML_SCANNER_VERSION,
+  type MyBatisXmlScanResult,
+  scanMyBatisMapperXml,
+} from './mybatis-xml.js';
 export { fullyQualifiedName, type LoadedRuleSet, loadRuleSet, RuleSetError, rulesForType } from './rules.js';
 export { type FindSecurityCandidatesOptions, findSecurityCandidates } from './service.js';
 export * from './types.js';

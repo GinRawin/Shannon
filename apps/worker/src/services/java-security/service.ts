@@ -116,6 +116,10 @@ function emptyStats(handle: IndexHandle | undefined, timeout = false): Candidate
     rejected_signature_mismatch: 0,
     filtered_low_confidence: 0,
     by_confidence: { exact_signature: 0, type_inferred: 0, context_supported: 0, structural: 0, name_only: 0 },
+    mybatis_xml_files_scanned: handle?.stats.mybatis_xml_files_scanned ?? 0,
+    mybatis_mapper_files: handle?.stats.mybatis_mapper_files ?? 0,
+    mybatis_xml_parse_errors: handle?.stats.mybatis_xml_parse_errors ?? 0,
+    mybatis_xml_candidates: handle?.stats.mybatis_xml_candidates ?? 0,
   };
 }
 
@@ -230,6 +234,10 @@ export async function findSecurityCandidates(
     rejected_signature_mismatch: collect.rejectedSignatureMismatch,
     filtered_low_confidence: collect.filteredLowConfidence,
     by_confidence: collect.byConfidence,
+    mybatis_xml_files_scanned: handle.stats.mybatis_xml_files_scanned,
+    mybatis_mapper_files: handle.stats.mybatis_mapper_files,
+    mybatis_xml_parse_errors: handle.stats.mybatis_xml_parse_errors,
+    mybatis_xml_candidates: handle.stats.mybatis_xml_candidates,
   };
 
   let offset = 0;
@@ -267,7 +275,10 @@ export async function findSecurityCandidates(
 
   const symbolStatus = symbolStatusOf(handle);
   const symbolDegraded = symbolStatus === 'partial' || symbolStatus === 'unavailable';
-  const status = handle.stats.timeout || handle.stats.parseErrors > 0 || symbolDegraded ? 'partial' : 'complete';
+  const status =
+    handle.stats.timeout || handle.stats.parseErrors > 0 || handle.stats.mybatis_xml_parse_errors > 0 || symbolDegraded
+      ? 'partial'
+      : 'complete';
   return {
     status,
     vulnerability_type: input.vulnerability_type,
