@@ -467,8 +467,10 @@ const ok = (condition, message) => {
   ok(stale.status === 'invalid_cursor', 'T-XML a cursor from the old XML snapshot is rejected');
 
   ok(!(await pathExists(path.join(cacheDir, '.shannon/cache/security-candidates/v2'))), 'T-XML no v2 cache directory is used');
-  const manifest = JSON.parse(await readFile(path.join(cacheDir, '.shannon/cache/security-candidates/v3/manifest.json'), 'utf8'));
-  ok(manifest.indexSchemaVersion === 3, 'T-XML the manifest records index schema v3');
+  ok(!(await pathExists(path.join(cacheDir, '.shannon/cache/security-candidates/v3'))), 'T-XML no v3 cache directory is used');
+  const manifest = JSON.parse(await readFile(path.join(cacheDir, '.shannon/cache/security-candidates/v4/manifest.json'), 'utf8'));
+  ok(manifest.indexSchemaVersion === 4, 'T-XML the manifest records index schema v4');
+  ok(manifest.stats.coverageComplete === true, 'T-XML a persisted manifest records a complete scan');
 }
 
 // --- T-XML: XML parse failures and limits degrade without breaking the workflow -----------------
@@ -490,6 +492,16 @@ const ok = (condition, message) => {
   );
   ok(broken.candidates.every((c) => !c.file.endsWith('BrokenMapper.xml')), 'T-XML no candidate is emitted from a not-well-formed file');
   ok(broken.candidates.some((c) => c.candidate_source === 'mybatis_xml'), 'T-XML a bad file does not hide the good files\' candidates');
+  ok(broken.stats.coverage_complete === false, 'T5 an XML parse error is a coverage gap');
+  ok(
+    broken.stats.incomplete_reasons.includes('xml_parse_error'),
+    'T5 the XML parse error is named in the incomplete reasons',
+  );
+  // T6: the other, well-formed Mapper XML keeps its candidates even when a sibling fails to parse.
+  ok(
+    broken.candidates.some((c) => c.candidate_source === 'mybatis_xml' && c.placeholder_expression === '${column}'),
+    'T6 a failing XML file does not hide a valid Mapper XML candidate',
+  );
 
   // A *recoverable* parser `error` (no thrown exception) must still block the file end to end: the
   // recovered DOM is never scanned, so the result is partial and the file contributes no candidate.
@@ -952,12 +964,20 @@ const ok = (condition, message) => {
       `${label} is disclosed as unscanned`,
     );
   }
-  // A `warning` is retained even when the file parses and is scanned.
+  // A non-allowlisted `warning` means the parser recovered a DOM that may not describe the mapper,
+  // so the file is rejected: no candidate, counted as a warning (not an error), disclosed with the
+  // path and the raw parser diagnostic. (An unquoted attribute `id=s` is the canonical trigger.)
   const warned = scanMyBatisMapperXml('warn.xml', '<mapper namespace="m"><select id=s>SELECT ${a}</select></mapper>');
-  ok(warned.candidates.length === 1, 'T-XML-warning the file is still scanned after a warning');
+  ok(warned.candidates.length === 0, 'T-XML-warning a warned file contributes no candidate from a recovered DOM');
+  ok(warned.stats.xml_parse_warnings === 1, 'T-XML-warning the warning-rejected file is counted separately from errors');
+  ok(warned.stats.xml_parse_errors === 0, 'T-XML-warning a warning is not mislabeled as a parse error');
   ok(
     warned.warnings.some((warning) => warning.includes('warning:')),
-    'T-XML-warning the parser warning is retained, never silently dropped',
+    'T-XML-warning the raw parser warning is retained, never silently dropped',
+  );
+  ok(
+    warned.warnings.some((warning) => warning.includes('warn.xml') && warning.includes('produced parser warnings') && warning.includes('was not scanned')),
+    'T-XML-warning the rejection names the file and the reason',
   );
 
   // A MyBatis mapper DOCTYPE alone identifies the file even without a namespace; no remote DTD is
@@ -981,7 +1001,7 @@ const ok = (condition, message) => {
   // pointing at a local (non-existent on disk) DTD mirror, only the Public ID can identify it.
   const publicIdOnly = scanMyBatisMapperXml(
     'public-id-only.xml',
-    '<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "file:///opt/mybatis/dtd/mybatis-3-mapper.dtd">\n<mapper>\n  <select id="s">SELECT ${a}</select>\n</mapper>',
+    '<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "file:///opt/dtd/mapper.dtd">\n<mapper>\n  <select id="s">SELECT ${a}</select>\n</mapper>',
   );
   ok(
     publicIdOnly.stats.mapper_files_detected === 1 && publicIdOnly.candidates.length === 1,
@@ -1054,6 +1074,12 @@ const ok = (condition, message) => {
     ),
     'T-XML the skipped oversized XML file is named with its reason',
   );
+  ok(small.stats.timeout === false, 'T8 an oversized XML yields partial without a timeout');
+  ok(small.stats.coverage_complete === false && small.stats.scan_incomplete === true, 'T8 an oversized XML is a coverage gap');
+  ok(
+    small.stats.incomplete_reasons.includes('xml_file_too_large'),
+    'T8 the size gap is named as a size gap, never as a timeout',
+  );
 
   // An unreadable Mapper XML is skipped for a *read* reason, distinct from a syntax/parse error, and
   // still marks the scan partial instead of silently hiding a potential sink.
@@ -1115,6 +1141,12 @@ const ok = (condition, message) => {
     capped.warnings.some((warning) => warning.includes('file-count budget')),
     'T-XML the XML file-count budget gap is disclosed',
   );
+  ok(capped.stats.timeout === false, 'T9 hitting the file-count budget is not a timeout');
+  ok(capped.stats.coverage_complete === false, 'T9 a file-count budget is a coverage gap');
+  ok(
+    capped.stats.incomplete_reasons.includes('xml_file_count_budget'),
+    'T9 the budget gap is named as a file-count budget, not a timeout',
+  );
 
   // The scan *time* budget must actually abort the walk: a large tree with a 1 ms budget ends the
   // traversal early and reports partial, rather than finishing as if coverage were complete. The
@@ -1136,6 +1168,227 @@ const ok = (condition, message) => {
     timedOut.warnings.some((warning) => warning.includes('time budget')),
     'T-XML the time-budget stop is disclosed',
   );
+  ok(timedOut.stats.timeout === true, 'T10 a real time overrun reports timeout=true');
+  ok(
+    timedOut.stats.incomplete_reasons.some((reason) => reason.endsWith('_timeout')),
+    'T10 the timeout is reported through a real time-budget reason code',
+  );
 }
+
+
+// =====================================================================================
+// T1-T12: scan-coverage, cache-consistency and status-semantics regression (二次修复)
+// Each scenario uses an isolated temporary directory and resets the in-process cache.
+// =====================================================================================
+
+const tinyMapper = (namespace, expression) =>
+  `<mapper namespace="${namespace}"><select id="s">SELECT $\{${expression}}</select></mapper>`;
+const tinyJava = 'package app; class A {}\n';
+const cacheManifestPath = (base) =>
+  path.join(base, '.shannon/cache/security-candidates/v4/manifest.json');
+
+// --- T1: a first complete scan is complete and builds a reusable cache --------------------------
+{
+  const t1 = await mkdtemp(path.join(tmpdir(), 'shannon-jsec-t1-'));
+  await mkdir(path.join(t1, 'src/main/resources/mapper'), { recursive: true });
+  await mkdir(path.join(t1, 'src/main/java/app'), { recursive: true });
+  await writeFile(path.join(t1, 'src/main/java/app/A.java'), tinyJava, 'utf8');
+  await writeFile(path.join(t1, 'src/main/resources/mapper/A.xml'), tinyMapper('a', 'a'), 'utf8');
+  resetSecurityIndexCache();
+  const first = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 100 }, { sourceDir: t1, config });
+  ok(first.status === 'complete', 'T1 a first complete scan reports complete');
+  ok(first.stats.coverage_complete === true && first.stats.scan_incomplete === false, 'T1 coverage is proven complete');
+  ok(first.stats.incomplete_reasons.length === 0, 'T1 a complete scan has no incomplete reasons');
+  ok(xmlCandidatesOf(first.candidates, { expr: '${a}' }).length === 1, 'T1 the mapper sink is found');
+  await getSecurityIndex(t1, config); // ensure the first build persisted before observing a hit
+  resetSecurityIndexCache();
+  const handle = await getSecurityIndex(t1, config);
+  ok(handle.fromCache, 'T1 a complete scan writes a reusable disk cache');
+  ok(await pathExists(cacheManifestPath(t1)), 'T1 the v4 cache manifest exists');
+}
+
+// --- T2: a new oversized Mapper XML cannot be masked by the previous complete cache ------------
+{
+  const t2 = await mkdtemp(path.join(tmpdir(), 'shannon-jsec-t2-'));
+  await mkdir(path.join(t2, 'src/main/resources/mapper'), { recursive: true });
+  await mkdir(path.join(t2, 'src/main/java/app'), { recursive: true });
+  await writeFile(path.join(t2, 'src/main/java/app/A.java'), tinyJava, 'utf8');
+  await writeFile(path.join(t2, 'src/main/resources/mapper/A.xml'), tinyMapper('a', 'a'), 'utf8');
+  const cfgT2 = { ...config, maxFileBytes: 512 };
+  resetSecurityIndexCache();
+  const before = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 100 }, { sourceDir: t2, config: cfgT2 });
+  ok(before.status === 'complete', 'T2 the baseline scan is complete and caches');
+  ok(await pathExists(cacheManifestPath(t2)), 'T2 the baseline complete cache was written');
+
+  // A new Mapper XML over maxFileBytes is skipped, so it never enters the snapshot file list.
+  await writeFile(
+    path.join(t2, 'src/main/resources/mapper/B.xml'),
+    `<mapper namespace="b"><select id="s">SELECT $\{b}${' '.repeat(700)}</select></mapper>`,
+    'utf8',
+  );
+  resetSecurityIndexCache();
+  const after = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 100 }, { sourceDir: t2, config: cfgT2 });
+  ok(after.status === 'partial', 'T2 a new oversized Mapper XML is not masked by the old cache');
+  ok(after.stats.coverage_complete === false, 'T2 the new gap makes coverage incomplete');
+  ok(after.stats.mybatis_xml_files_skipped >= 1, 'T2 the oversized XML is counted as skipped');
+  ok(after.stats.incomplete_reasons.includes('xml_file_too_large'), 'T2 the gap is named');
+  ok(after.warnings.some((w) => w.includes('B.xml') && w.includes('not scanned')), 'T2 the new gap is disclosed with the file');
+  const handleAfter = await getSecurityIndex(t2, cfgT2);
+  ok(handleAfter.fromCache === false, 'T2 an incomplete scan does not reuse the previous complete cache');
+}
+
+// --- T3: repairing the gap re-confirms completeness; no incomplete cache is reused --------------
+{
+  const t3 = await mkdtemp(path.join(tmpdir(), 'shannon-jsec-t3-'));
+  await mkdir(path.join(t3, 'src/main/resources/mapper'), { recursive: true });
+  await mkdir(path.join(t3, 'src/main/java/app'), { recursive: true });
+  await writeFile(path.join(t3, 'src/main/java/app/A.java'), tinyJava, 'utf8');
+  await writeFile(path.join(t3, 'src/main/resources/mapper/A.xml'), tinyMapper('a', 'a'), 'utf8');
+  await writeFile(
+    path.join(t3, 'src/main/resources/mapper/B.xml'),
+    `<mapper namespace="b"><select id="s">SELECT $\{b}${' '.repeat(700)}</select></mapper>`,
+    'utf8',
+  );
+  const cfgT3 = { ...config, maxFileBytes: 512 };
+  resetSecurityIndexCache();
+  const broken = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 100 }, { sourceDir: t3, config: cfgT3 });
+  ok(broken.status === 'partial', 'T3 an incomplete scan is partial');
+  ok(!(await pathExists(cacheManifestPath(t3))), 'T3 an incomplete scan writes no reusable cache');
+
+  await rm(path.join(t3, 'src/main/resources/mapper/B.xml'), { force: true });
+  resetSecurityIndexCache();
+  const repaired = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 100 }, { sourceDir: t3, config: cfgT3 });
+  ok(repaired.status === 'complete', 'T3 removing the gap file restores a complete scan');
+  ok(repaired.stats.coverage_complete === true, 'T3 completeness is re-confirmed, not assumed');
+  ok(await pathExists(cacheManifestPath(t3)), 'T3 a repaired complete scan writes a reusable cache');
+}
+
+// --- T4: a parser warning rejects the file and yields partial ----------------------------------
+{
+  const t4 = await mkdtemp(path.join(tmpdir(), 'shannon-jsec-t4-'));
+  await mkdir(path.join(t4, 'src/main/resources/mapper'), { recursive: true });
+  await mkdir(path.join(t4, 'src/main/java/app'), { recursive: true });
+  await writeFile(path.join(t4, 'src/main/java/app/A.java'), tinyJava, 'utf8');
+  // WarnMapper has an unquoted attribute (id=s): the parser emits a `warning`, recovers a DOM.
+  await writeFile(
+    path.join(t4, 'src/main/resources/mapper/WarnMapper.xml'),
+    '<mapper namespace="w">\n  <select id=s>SELECT ${warned}</select>\n</mapper>',
+    'utf8',
+  );
+  await writeFile(path.join(t4, 'src/main/resources/mapper/OkMapper.xml'), tinyMapper('ok', 'ok'), 'utf8');
+  resetSecurityIndexCache();
+  const t4result = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 100 }, { sourceDir: t4, config });
+  ok(t4result.status === 'partial', 'T4 a parser warning must not report complete');
+  ok(t4result.stats.mybatis_xml_parse_warnings >= 1, 'T4 the parser warning is counted');
+  ok(t4result.stats.mybatis_xml_parse_errors === 0, 'T4 a warning is not mislabeled as an error');
+  ok(t4result.stats.coverage_complete === false, 'T4 a parser warning is a coverage gap');
+  ok(t4result.stats.incomplete_reasons.includes('xml_parse_warning'), 'T4 the warning gap is named');
+  ok(
+    t4result.warnings.some((w) => w.includes('WarnMapper.xml') && w.includes('warning')),
+    'T4 the warning names the file and carries the parser diagnostic',
+  );
+  ok(
+    t4result.candidates.every((c) => !c.file.endsWith('WarnMapper.xml')),
+    'T4 the recovered DOM of the warned file contributes no candidate',
+  );
+  ok(
+    t4result.candidates.some((c) => c.candidate_source === 'mybatis_xml' && c.placeholder_expression === '${ok}'),
+    'T4 a valid sibling Mapper XML still contributes its candidate',
+  );
+}
+
+// --- T5: error/fatalError never scans the recovered DOM (end-to-end) ---------------------------
+{
+  const t5 = await mkdtemp(path.join(tmpdir(), 'shannon-jsec-t5-'));
+  await mkdir(path.join(t5, 'src/main/resources/mapper'), { recursive: true });
+  await mkdir(path.join(t5, 'src/main/java/app'), { recursive: true });
+  await writeFile(path.join(t5, 'src/main/java/app/A.java'), tinyJava, 'utf8');
+  await writeFile(
+    path.join(t5, 'src/main/resources/mapper/ErrMapper.xml'),
+    '<mapper namespace="e"><select id="s">SELECT ${err}</mapper>',
+    'utf8',
+  );
+  resetSecurityIndexCache();
+  const t5result = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 100 }, { sourceDir: t5, config });
+  ok(t5result.status === 'partial', 'T5 a parse error reports partial');
+  ok(t5result.stats.mybatis_xml_parse_errors >= 1, 'T5 the parse error is counted');
+  ok(
+    t5result.candidates.every((c) => !c.file.endsWith('ErrMapper.xml')),
+    'T5 a recovered DOM of an error file contributes no candidate',
+  );
+}
+
+// --- T7: a failed directory read is disclosed, does not stop other dirs, and is partial ---------
+{
+  const t7 = await mkdtemp(path.join(tmpdir(), 'shannon-jsec-t7-'));
+  await mkdir(path.join(t7, 'src/main/resources/mapper'), { recursive: true });
+  await mkdir(path.join(t7, 'src/main/resources/other'), { recursive: true });
+  await mkdir(path.join(t7, 'src/main/java/app'), { recursive: true });
+  await writeFile(path.join(t7, 'src/main/java/app/A.java'), tinyJava, 'utf8');
+  await writeFile(path.join(t7, 'src/main/resources/mapper/Good.xml'), tinyMapper('good', 'good'), 'utf8');
+  await writeFile(path.join(t7, 'src/main/resources/other/Other.xml'), tinyMapper('other', 'other'), 'utf8');
+
+  // A directory read failure is hard to force portably (root ignores chmod), so a controlled
+  // monkeypatch of fs.readdir fails exactly one subtree and delegates everything else.
+  const fsMod = await import('node:fs/promises');
+  const realReaddir = fsMod.default.readdir;
+  const failSuffix = `${path.sep}other`;
+  fsMod.default.readdir = async (dir, opts) => {
+    if (typeof dir === 'string' && dir.endsWith(failSuffix)) {
+      const error = new Object();
+      error.code = 'EACCES';
+      error.message = 'EACCES: permission denied (simulated)';
+      throw error;
+    }
+    return realReaddir(dir, opts);
+  };
+  let t7result;
+  try {
+    resetSecurityIndexCache();
+    t7result = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 100 }, { sourceDir: t7, config });
+  } finally {
+    fsMod.default.readdir = realReaddir;
+  }
+  ok(t7result.status === 'partial', 'T7 a failed directory read makes the scan partial');
+  ok(t7result.stats.timeout === false, 'T7 a directory read failure is not a timeout');
+  ok(t7result.stats.coverage_complete === false, 'T7 a directory read failure is a coverage gap');
+  ok(t7result.stats.incomplete_reasons.includes('directory_read_error'), 'T7 the directory gap is named');
+  ok(
+    t7result.warnings.some((w) => w.includes('could not read directory') && w.includes('not scanned')),
+    'T7 the failed directory is disclosed as unscanned',
+  );
+  ok(
+    xmlCandidatesOf(t7result.candidates, { expr: '${good}' }).length === 1,
+    'T7 other directories are still scanned after one fails',
+  );
+  ok(
+    xmlCandidatesOf(t7result.candidates, { expr: '${other}' }).length === 0,
+    'T7 a subtree under the failed directory is not scanned',
+  );
+}
+
+// --- T12: a complete scan's cache hit keeps the same candidates and coverage -------------------
+{
+  const t12 = await mkdtemp(path.join(tmpdir(), 'shannon-jsec-t12-'));
+  await cp(fixture, t12, { recursive: true });
+  resetSecurityIndexCache();
+  const cold = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 100 }, { sourceDir: t12, config });
+  ok(cold.status === 'complete', 'T12 the cold scan is complete');
+  const coldIds = cold.candidates.map((c) => c.id);
+  const coldSnapshot = cold.snapshot_id;
+  resetSecurityIndexCache();
+  const cached = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 100 }, { sourceDir: t12, config });
+  ok(cached.status === 'complete', 'T12 a complete cache hit stays complete');
+  ok(cached.snapshot_id === coldSnapshot, 'T12 the cache hit keeps the same snapshot');
+  ok(cached.stats.coverage_complete === true, 'T12 the cache hit reports complete coverage');
+  ok(
+    JSON.stringify(cached.candidates.map((c) => c.id)) === JSON.stringify(coldIds),
+    'T12 the cache hit returns identical candidates',
+  );
+  ok(cached.stats.mybatis_xml_candidates === 12, 'T12 the cache hit echoes the same XML candidate count');
+  const handle = await getSecurityIndex(t12, config);
+  ok(handle.fromCache, 'T12 the second index request is served from the cache');
+}
+
 
 console.log(`java-security-candidates: ${checks} assertions passed`);

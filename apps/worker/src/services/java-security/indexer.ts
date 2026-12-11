@@ -73,10 +73,23 @@ export interface SkippedScanFile {
   readonly reason: ScanSkipReason;
 }
 
+/**
+ * One directory the walk could not enumerate. A failed `readdir` hides every source and sink below
+ * it, so it is reported separately from a single file read/stat/size failure and always makes the
+ * scan incomplete. `relPath` is source-root-relative POSIX (`.` for the source root itself).
+ */
+export interface ScanDirectoryFailure {
+  readonly relPath: string;
+  readonly message: string;
+}
+
 export interface ScanResult {
   readonly files: readonly ScannedFile[];
   readonly skipped: number;
+  /** True when any budget stopped the walk (time or per-extension file count). */
   readonly truncated: boolean;
+  /** True only when the walk stopped because the time budget was exceeded. */
+  readonly timedOut: boolean;
   readonly warnings: readonly string[];
   /** Skipped eligible files per lower-cased extension; used to report XML coverage gaps separately. */
   readonly skippedByExtension: Readonly<Record<string, number>>;
@@ -86,6 +99,10 @@ export interface ScanResult {
   readonly skippedFiles: readonly SkippedScanFile[];
   /** True when {@link skippedFiles} was capped and does not list every skipped file. */
   readonly skippedFilesTruncated: boolean;
+  /** Directories the walk could not enumerate; each one may hide sources and sinks. */
+  readonly directoryFailures: readonly ScanDirectoryFailure[];
+  /** True when {@link directoryFailures} was capped and does not list every failed directory. */
+  readonly directoryFailuresTruncated: boolean;
 }
 
 export interface IndexResult {
@@ -160,6 +177,8 @@ interface ScanState {
   truncatedExtensions: Set<string>;
   skippedFiles: SkippedScanFile[];
   skippedFilesTruncated: boolean;
+  directoryFailures: ScanDirectoryFailure[];
+  directoryFailuresTruncated: boolean;
   /** Absolute deadline (ms epoch) or +Infinity; checked inside the walk so it truly stops it. */
   readonly deadline: number;
 }
@@ -178,6 +197,17 @@ function extensionLimit(options: ScanOptions, ext: string): number {
   return options.maxFilesPerExtension?.[ext] ?? options.maxFiles;
 }
 
+/** Record one directory that could not be enumerated, bounded like the skipped-file detail. */
+function recordDirectoryFailure(state: ScanState, root: string, dir: string, error: unknown): void {
+  const rel = dir === root ? '.' : slash(path.relative(root, dir)) || '.';
+  const message = error instanceof Error ? error.message : String(error);
+  if (state.directoryFailures.length >= MAX_SKIP_DETAILS) {
+    state.directoryFailuresTruncated = true;
+    return;
+  }
+  state.directoryFailures.push({ relPath: rel, message });
+}
+
 async function walk(
   root: string,
   dir: string,
@@ -188,7 +218,10 @@ async function walk(
   let dirents: import('node:fs').Dirent[];
   try {
     dirents = await fs.readdir(dir, { withFileTypes: true });
-  } catch {
+  } catch (error) {
+    // A failed directory read hides the whole subtree. Record it and keep scanning the rest of the
+    // tree; the caller turns this into a coverage gap so the result is never reported complete.
+    recordDirectoryFailure(state, root, dir, error);
     return;
   }
   dirents.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
@@ -263,14 +296,22 @@ export async function scanSourceFiles(root: string, options: ScanOptions): Promi
     truncatedExtensions: new Set(),
     skippedFiles: [],
     skippedFilesTruncated: false,
+    directoryFailures: [],
+    directoryFailuresTruncated: false,
     deadline,
   };
   try {
     await walk(root, root, options, out, state);
-  } catch {
-    // A walk-level failure never aborts the scan; unfetched files are simply absent from the result.
+  } catch (error) {
+    // A walk-level failure never aborts the scan, but the subtree it covered is a coverage gap.
+    recordDirectoryFailure(state, root, root, error);
   }
-  if (Date.now() > deadline) state.truncated = true;
+  if (Date.now() > deadline) {
+    // The deadline is genuinely exceeded; mark it a time overrun so callers never mistake it for a
+    // file-count budget stop.
+    state.truncated = true;
+    state.timedOut = true;
+  }
   const warnings: string[] = [];
   if (state.timedOut) {
     warnings.push('file scan exceeded its time budget; results may be incomplete');
@@ -280,17 +321,26 @@ export async function scanSourceFiles(root: string, options: ScanOptions): Promi
   if (state.skippedFilesTruncated) {
     warnings.push(`more than ${MAX_SKIP_DETAILS} eligible files were skipped; only the first are listed individually`);
   }
+  for (const failure of state.directoryFailures) {
+    warnings.push(`could not read directory ${failure.relPath} (${failure.message}); files under it were not scanned`);
+  }
+  if (state.directoryFailuresTruncated) {
+    warnings.push(`more than ${MAX_SKIP_DETAILS} directories could not be read; coverage is incomplete`);
+  }
   const skippedByExtension: Record<string, number> = {};
   for (const [ext, count] of state.skippedByExtension) skippedByExtension[ext] = count;
   return {
     files: out,
     skipped: state.skipped,
     truncated: state.truncated,
+    timedOut: state.timedOut,
     warnings,
     skippedByExtension,
     truncatedExtensions: [...state.truncatedExtensions].sort(),
     skippedFiles: state.skippedFiles,
     skippedFilesTruncated: state.skippedFilesTruncated,
+    directoryFailures: state.directoryFailures,
+    directoryFailuresTruncated: state.directoryFailuresTruncated,
   };
 }
 

@@ -18,7 +18,15 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { indexFiles, type ScanOptions, type ScanSkipReason, type SkippedScanFile, scanSourceFiles } from './indexer.js';
+import {
+  type IndexResult,
+  indexFiles,
+  type ScanOptions,
+  type ScanResult,
+  type ScanSkipReason,
+  type SkippedScanFile,
+  scanSourceFiles,
+} from './indexer.js';
 import { MYBATIS_XML_PARSER_VERSION, MYBATIS_XML_SCANNER_VERSION, scanMyBatisMapperXml } from './mybatis-xml.js';
 import { type LoadedRuleSet, loadRuleSet } from './rules.js';
 import { collectDependencyJars } from './symbol-dependencies.js';
@@ -43,8 +51,8 @@ import {
   type SymbolStatus,
 } from './types.js';
 
-const CACHE_SCHEMA_VERSION = 3;
-const CACHE_RELATIVE_DIR = path.join('.shannon', 'cache', 'security-candidates', 'v3');
+const CACHE_SCHEMA_VERSION = 4;
+const CACHE_RELATIVE_DIR = path.join('.shannon', 'cache', 'security-candidates', 'v4');
 /** Hard upper bound on XML files checked, so MyBatis discovery can never dominate the scan. */
 const XML_MAX_FILES = 5000;
 
@@ -178,14 +186,21 @@ export interface IndexStats {
   readonly filesScanned: number;
   readonly filesSkipped: number;
   readonly parseErrors: number;
+  /** True only when a real time budget was exceeded; coverage gaps are NOT reported here. */
   readonly timeout: boolean;
+  /** True only when every scan stage completed with no coverage gap. */
+  readonly coverageComplete: boolean;
+  /** Machine-readable coverage-gap reasons; empty when {@link coverageComplete} is true. */
+  readonly incompleteReasons: readonly string[];
   readonly symbol: SymbolStats;
   /** MyBatis Mapper XML files read and checked for this snapshot. */
   readonly mybatis_xml_files_scanned: number;
   /** MyBatis `<mapper>` files confirmed for this snapshot. */
   readonly mybatis_mapper_files: number;
-  /** MyBatis Mapper XML parse failures for this snapshot. */
+  /** MyBatis Mapper XML parse failures (error/fatalError) for this snapshot. */
   readonly mybatis_xml_parse_errors: number;
+  /** MyBatis Mapper XML files rejected because of a non-allowlisted parser warning. */
+  readonly mybatis_xml_parse_warnings: number;
   /**
    * Eligible Mapper XML files that were not scanned (size limit, read/stat failure, or the XML
    * file-count budget). A non-zero value means XML coverage is incomplete.
@@ -604,6 +619,7 @@ async function runMyBatisXmlPass(
   const warnings: string[] = [];
   let mapperFiles = 0;
   let parseErrors = 0;
+  let parseWarnings = 0;
   let malformed = 0;
   let positionFailures = 0;
   let readFailures = 0;
@@ -641,6 +657,7 @@ async function runMyBatisXmlPass(
     const result = scanMyBatisMapperXml(file.relPath, content);
     mapperFiles += result.stats.mapper_files_detected;
     parseErrors += result.stats.xml_parse_errors;
+    parseWarnings += result.stats.xml_parse_warnings;
     malformed += result.stats.malformed_placeholders;
     positionFailures += result.stats.xml_position_failures;
     for (const candidate of result.candidates) candidates.push(candidate);
@@ -651,6 +668,7 @@ async function runMyBatisXmlPass(
     xml_files_scanned: scanned,
     mapper_files_detected: mapperFiles,
     xml_parse_errors: parseErrors,
+    xml_parse_warnings: parseWarnings,
     xml_candidates: candidates.length,
     malformed_placeholders: malformed,
     xml_position_failures: positionFailures,
@@ -664,6 +682,74 @@ async function runMyBatisXmlPass(
     skippedTruncated,
     readFailures,
   };
+}
+
+// --- Coverage verdict -----------------------------------------------------------------------
+
+interface CoverageAssessment {
+  readonly complete: boolean;
+  /** True only for a genuine time-budget overrun, never for a size/count/parse/dir gap. */
+  readonly timeout: boolean;
+  readonly reasons: readonly string[];
+}
+
+/**
+ * Fold every scan stage into one coverage verdict. Each reason code names the stage and the gap so
+ * `partial` can be explained precisely:
+ *
+ *  - `scan_timeout` / `index_timeout` / `xml_timeout` — a real time budget was exceeded.
+ *  - `<ext>_file_count_budget` — a per-extension file-count cap was reached.
+ *  - `<ext>_file_too_large` / `<ext>_read_error` / `<ext>_stat_error` — a file was skipped.
+ *  - `directory_read_error` — a directory subtree could not be enumerated.
+ *  - `java_parse_error` — a Java file failed to parse.
+ *  - `xml_read_error` / `xml_parse_error` / `xml_parse_warning` / `xml_position_failure` /
+ *    `xml_malformed_placeholder` — an XML file was not fully and reliably scanned.
+ */
+function assessCoverage(scan: ScanResult, built: IndexResult, xmlPass: MyBatisXmlPassResult): CoverageAssessment {
+  const reasons = new Set<string>();
+  let timeout = false;
+
+  if (scan.timedOut) {
+    timeout = true;
+    reasons.add('scan_timeout');
+  }
+  if (built.truncated) {
+    timeout = true;
+    reasons.add('index_timeout');
+  }
+  if (xmlPass.truncated) {
+    timeout = true;
+    reasons.add('xml_timeout');
+  }
+
+  if (scan.directoryFailures.length > 0 || scan.directoryFailuresTruncated) reasons.add('directory_read_error');
+
+  for (const ext of scan.truncatedExtensions) reasons.add(`${ext.slice(1)}_file_count_budget`);
+  if (scan.truncated && !scan.timedOut && scan.truncatedExtensions.length === 0) reasons.add('scan_truncated');
+
+  // Per-file skips carry the precise reason (size/read/stat/count); the aggregate counter catches
+  // any skip whose detail was dropped by the bounded skip list.
+  const detailedExtensions = new Set<string>();
+  for (const file of scan.skippedFiles) {
+    const base = file.extension.slice(1);
+    detailedExtensions.add(base);
+    reasons.add(`${base}_${file.reason}`);
+  }
+  for (const [ext, count] of Object.entries(scan.skippedByExtension)) {
+    if (count <= 0) continue;
+    const base = ext.slice(1);
+    if (!detailedExtensions.has(base)) reasons.add(`${base}_files_skipped`);
+  }
+
+  if (built.parseErrors > 0) reasons.add('java_parse_error');
+
+  if (xmlPass.readFailures > 0) reasons.add('xml_read_error');
+  if (xmlPass.stats.xml_parse_errors > 0) reasons.add('xml_parse_error');
+  if (xmlPass.stats.xml_parse_warnings > 0) reasons.add('xml_parse_warning');
+  if (xmlPass.stats.xml_position_failures > 0) reasons.add('xml_position_failure');
+  if (xmlPass.stats.malformed_placeholders > 0) reasons.add('xml_malformed_placeholder');
+
+  return { complete: reasons.size === 0, timeout, reasons: [...reasons].sort() };
 }
 
 // --- Index build ---------------------------------------------------------------------------
@@ -725,27 +811,50 @@ async function computeIndex(
   const indexPath = path.join(cacheDir, 'index.json');
   const manifestPath = path.join(cacheDir, 'manifest.json');
 
-  // Any eligible Mapper XML the walk never delivered, or whose positions could not be mapped to raw
-  // source, leaves an XML coverage gap that must never be reported as a complete scan.
+  // One unified coverage verdict for the whole scan. Every stage that can leave unseen code (file
+  // traversal and budgets, directory reads, Java parse, XML reads/parse/position mapping) feeds this,
+  // so `complete` is only ever reported when nothing could hide a Source/Sink.
+  const coverage = assessCoverage(scan, built, xmlPass);
+
+  // Eligible Mapper XML the walk never delivered (size/read/stat/budget) plus XML reads that failed at
+  // scan time. This is a subset of the coverage verdict, kept as an explicit XML-scoped counter.
   const xmlSkipped = (scan.skippedByExtension['.xml'] ?? 0) + xmlPass.readFailures;
-  const xmlCoverageGap = xmlSkipped > 0 || xmlPass.stats.xml_position_failures > 0;
 
   const stats: IndexStats = {
     filesScanned: files.length,
     filesSkipped: scan.skipped,
     parseErrors: built.parseErrors,
-    timeout: scan.truncated || built.truncated || xmlPass.truncated || xmlCoverageGap,
+    // `timeout` is a real time-budget overrun only; size/count/directory/parse gaps are reported
+    // through coverageComplete/incompleteReasons instead of being mislabeled as a timeout.
+    timeout: coverage.timeout,
+    coverageComplete: coverage.complete,
+    incompleteReasons: coverage.reasons,
     symbol: symbolMeta,
     mybatis_xml_files_scanned: xmlPass.stats.xml_files_scanned,
     mybatis_mapper_files: xmlPass.stats.mapper_files_detected,
     mybatis_xml_parse_errors: xmlPass.stats.xml_parse_errors,
+    mybatis_xml_parse_warnings: xmlPass.stats.xml_parse_warnings,
     mybatis_xml_files_skipped: xmlSkipped,
     mybatis_xml_position_failures: xmlPass.stats.xml_position_failures,
     mybatis_xml_candidates: xmlPass.stats.xml_candidates,
   };
 
-  const manifest = await readJsonFile<Manifest>(manifestPath);
-  if (manifest?.snapshotId === snapshotId && manifest.indexSchemaVersion === INDEX_SCHEMA_VERSION) {
+  // A scan with a coverage gap must neither reuse nor create a reusable cache: an incomplete result
+  // would otherwise be served later as if it were complete. Only a complete scan may read a manifest,
+  // and only its fresh `stats` (which encode this scan's coverage) are returned on a cache hit.
+  let manifest: Manifest | undefined;
+  if (coverage.complete) {
+    manifest = await readJsonFile<Manifest>(manifestPath);
+  } else {
+    warnings.push(
+      `security candidate scan is incomplete (${coverage.reasons.join(', ')}); the cache was neither reused nor refreshed`,
+    );
+  }
+  if (
+    coverage.complete &&
+    manifest?.snapshotId === snapshotId &&
+    manifest.indexSchemaVersion === INDEX_SCHEMA_VERSION
+  ) {
     const cached = await readJsonFile<RawIndexFile>(indexPath);
     if (
       cached !== undefined &&
@@ -753,7 +862,7 @@ async function computeIndex(
       Array.isArray(cached.files) &&
       Array.isArray(cached.mybatisXmlCandidates)
     ) {
-      return { index: cached, stats: manifest.stats ?? stats, warnings, fromCache: true };
+      return { index: cached, stats, warnings, fromCache: true };
     }
     warnings.push('security candidate cache manifest matched but the index was unreadable; rebuilding');
   }
@@ -786,7 +895,7 @@ async function computeIndex(
     },
   };
 
-  if (symbolPass.persistable) {
+  if (symbolPass.persistable && coverage.complete) {
     try {
       await fs.mkdir(cacheDir, { recursive: true });
       await withBuildLock(cacheDir, async () => {
@@ -807,7 +916,7 @@ async function computeIndex(
         `failed to persist security candidate cache: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
-  } else if (config.symbolSolverEnabled) {
+  } else if (config.symbolSolverEnabled && !symbolPass.persistable) {
     warnings.push('symbol evidence is partial and was not persisted; a later run will retry type resolution');
   }
 

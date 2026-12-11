@@ -119,9 +119,14 @@ function emptyStats(handle: IndexHandle | undefined, timeout = false): Candidate
     mybatis_xml_files_scanned: handle?.stats.mybatis_xml_files_scanned ?? 0,
     mybatis_mapper_files: handle?.stats.mybatis_mapper_files ?? 0,
     mybatis_xml_parse_errors: handle?.stats.mybatis_xml_parse_errors ?? 0,
+    mybatis_xml_parse_warnings: handle?.stats.mybatis_xml_parse_warnings ?? 0,
     mybatis_xml_files_skipped: handle?.stats.mybatis_xml_files_skipped ?? 0,
     mybatis_xml_position_failures: handle?.stats.mybatis_xml_position_failures ?? 0,
     mybatis_xml_candidates: handle?.stats.mybatis_xml_candidates ?? 0,
+    // With no handle (disabled / missing index) there is nothing scanned, so coverage is not proven.
+    coverage_complete: handle?.stats.coverageComplete ?? false,
+    scan_incomplete: handle === undefined ? true : !handle.stats.coverageComplete,
+    incomplete_reasons: handle?.stats.incompleteReasons ?? [],
   };
 }
 
@@ -239,9 +244,13 @@ export async function findSecurityCandidates(
     mybatis_xml_files_scanned: handle.stats.mybatis_xml_files_scanned,
     mybatis_mapper_files: handle.stats.mybatis_mapper_files,
     mybatis_xml_parse_errors: handle.stats.mybatis_xml_parse_errors,
+    mybatis_xml_parse_warnings: handle.stats.mybatis_xml_parse_warnings,
     mybatis_xml_files_skipped: handle.stats.mybatis_xml_files_skipped,
     mybatis_xml_position_failures: handle.stats.mybatis_xml_position_failures,
     mybatis_xml_candidates: handle.stats.mybatis_xml_candidates,
+    coverage_complete: handle.stats.coverageComplete,
+    scan_incomplete: !handle.stats.coverageComplete,
+    incomplete_reasons: handle.stats.incompleteReasons,
   };
 
   let offset = 0;
@@ -279,15 +288,9 @@ export async function findSecurityCandidates(
 
   const symbolStatus = symbolStatusOf(handle);
   const symbolDegraded = symbolStatus === 'partial' || symbolStatus === 'unavailable';
-  const status =
-    handle.stats.timeout ||
-    handle.stats.parseErrors > 0 ||
-    handle.stats.mybatis_xml_parse_errors > 0 ||
-    handle.stats.mybatis_xml_files_skipped > 0 ||
-    handle.stats.mybatis_xml_position_failures > 0 ||
-    symbolDegraded
-      ? 'partial'
-      : 'complete';
+  // One unified verdict: any scan coverage gap (file/dir/timeout/parse/position) is already folded
+  // into `coverageComplete`, so a `complete` status is only possible when nothing was left unscanned.
+  const status = !handle.stats.coverageComplete || symbolDegraded ? 'partial' : 'complete';
   return {
     status,
     vulnerability_type: input.vulnerability_type,

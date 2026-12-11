@@ -19,7 +19,7 @@ export const VULNERABILITY_TYPES = ['injection', 'xss', 'ssrf', 'auth', 'authz']
 export type VulnerabilityType = (typeof VULNERABILITY_TYPES)[number];
 
 /** Bumped whenever the persisted raw index layout changes; part of the cache key. */
-export const INDEX_SCHEMA_VERSION = 3;
+export const INDEX_SCHEMA_VERSION = 4;
 /** Bumped whenever the deterministic sort/pagination layout changes. */
 export const SORT_VERSION = 3;
 /** Bumped whenever the rule schema changes; part of the cache key. */
@@ -67,6 +67,12 @@ export interface MyBatisXmlScanStats {
    * recovered a DOM); the workflow continues but never treats the recovered DOM as a scan result.
    */
   readonly xml_parse_errors: number;
+  /**
+   * XML files rejected because of a parser `warning` that was not on the explicit benign allowlist.
+   * A warning means the parser recovered a DOM that may misdescribe structure, attributes or text,
+   * so the file contributes no candidates and is reported incomplete.
+   */
+  readonly xml_parse_warnings: number;
   /** De-duplicated number of `${...}` injection sink candidates produced. */
   readonly xml_candidates: number;
   /** `${` occurrences with no matching `}` (not emitted as candidates). */
@@ -378,8 +384,13 @@ export interface CandidateStats {
   readonly mybatis_xml_files_scanned: number;
   /** MyBatis `<mapper>` files confirmed for this snapshot. */
   readonly mybatis_mapper_files: number;
-  /** MyBatis Mapper XML parse failures for this snapshot. */
+  /** MyBatis Mapper XML parse failures (error/fatalError) for this snapshot. */
   readonly mybatis_xml_parse_errors: number;
+  /**
+   * Mapper XML files rejected because of a non-allowlisted parser warning; such files contribute no
+   * candidates, so a non-zero value means XML coverage is incomplete.
+   */
+  readonly mybatis_xml_parse_warnings: number;
   /**
    * Eligible Mapper XML files that were not scanned (size limit, read/stat failure, or the XML
    * file-count budget). Any non-zero value means XML coverage is incomplete.
@@ -392,6 +403,20 @@ export interface CandidateStats {
   readonly mybatis_xml_position_failures: number;
   /** De-duplicated MyBatis XML `${...}` candidates in this snapshot (echoed, query-independent). */
   readonly mybatis_xml_candidates: number;
+  /**
+   * True only when every scan stage (file traversal, directory reads, XML reads, XML parsing and
+   * position mapping, Java parsing) ran to completion with no coverage gap. When false, any of the
+   * unscanned code could hide a Source/Sink, so the query status is never `complete`.
+   */
+  readonly coverage_complete: boolean;
+  /** Convenience inverse of {@link coverage_complete}; true when a coverage gap may hide code. */
+  readonly scan_incomplete: boolean;
+  /**
+   * Machine-readable reason codes for an incomplete scan (e.g. `xml_file_too_large`,
+   * `directory_read_error`, `xml_parse_error`, `xml_parse_warning`, `scan_timeout`). Empty when
+   * {@link coverage_complete} is true. `timeout` is reported here only for a real time overrun.
+   */
+  readonly incomplete_reasons: readonly string[];
 }
 
 export type FindStatus = 'complete' | 'partial' | 'unavailable' | 'invalid_cursor';

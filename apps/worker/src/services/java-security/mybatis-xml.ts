@@ -18,7 +18,9 @@
  *  - The DOM parser reports `warning`, `error` and `fatalError`. Any recoverable `error`/`fatalError`
  *    means the file is *not* well-formed and its recovered DOM is never scanned: no candidate is
  *    emitted and the file is counted as a parse error, so partial coverage is never reported as
- *    complete. `warning` messages are retained, never silently dropped.
+ *    complete. A parser `warning` (the parser recovered a DOM it is not sure about) is treated the
+ *    same way unless it is on the explicit benign allowlist: the file is rejected, counted in
+ *    `stats.xml_parse_warnings`, and its raw diagnostic is retained, never silently dropped.
  *  - `${` positions are mapped from the DOM's decoded text back to the *raw* XML source, so XML
  *    entities (`&lt;`, `&amp;`, `&#60;`, `&#x3C;`, …) before the placeholder do not shift the column.
  *    When a node cannot be mapped back exactly, the whole file is reported incomplete rather than
@@ -43,9 +45,22 @@ import {
 } from './types.js';
 
 /** Scanner implementation identity; bump to invalidate cached XML candidates. */
-export const MYBATIS_XML_SCANNER_VERSION = 2;
+export const MYBATIS_XML_SCANNER_VERSION = 3;
 /** Pinned parser identity; bump (or change the dependency) to invalidate cached XML candidates. */
 export const MYBATIS_XML_PARSER_VERSION = '0.9.12';
+
+/**
+ * Explicit allowlist of parser `warning` messages that are confirmed not to affect the mapper's
+ * structure, attributes, text content or source positions. It is intentionally **empty**: the
+ * conservative default is that every parser warning means the recovered DOM cannot be trusted, so
+ * the file contributes no candidates and is reported incomplete. Add a pattern only after its
+ * benign effect on MyBatis candidate extraction has been verified.
+ */
+const BENIGN_XML_PARSER_WARNING_PATTERNS: readonly RegExp[] = [];
+
+function isBenignParserWarning(message: string): boolean {
+  return BENIGN_XML_PARSER_WARNING_PATTERNS.some((pattern) => pattern.test(message));
+}
 
 const NODE_ELEMENT = 1;
 const NODE_TEXT = 3;
@@ -354,14 +369,16 @@ function walk(node: Node, ctx: StatementContext, state: ScanState, source: Sourc
  * Scan one XML file's content for MyBatis Mapper `${...}` sinks.
  *
  * The function never throws. A parse failure (including a *recoverable* `error`/`fatalError`, which
- * xmldom reports without necessarily throwing) is counted in `stats.xml_parse_errors` and produces no
- * candidates, so a partially recovered DOM is never mistaken for a complete scan.
+ * xmldom reports without necessarily throwing) is counted in `stats.xml_parse_errors`; a parser
+ * `warning` not on the benign allowlist is counted in `stats.xml_parse_warnings`. Either way the file
+ * produces no candidates, so a partially recovered DOM is never mistaken for a complete scan.
  */
 export function scanMyBatisMapperXml(relativePath: string, content: string): MyBatisXmlScanResult {
   const baseStats: MyBatisXmlScanStats = {
     xml_files_scanned: 1,
     mapper_files_detected: 0,
     xml_parse_errors: 0,
+    xml_parse_warnings: 0,
     xml_candidates: 0,
     malformed_placeholders: 0,
     xml_position_failures: 0,
@@ -386,10 +403,10 @@ export function scanMyBatisMapperXml(relativePath: string, content: string): MyB
     thrown = error instanceof Error ? error.message : String(error);
   }
 
-  const warningMessages = issues
-    .filter((issue) => issue.level === 'warning')
-    .map((issue) => `MyBatis XML ${relativePath} warning: ${issue.message}`);
+  const warningIssues = issues.filter((issue) => issue.level === 'warning');
+  const warningMessages = warningIssues.map((issue) => `MyBatis XML ${relativePath} warning: ${issue.message}`);
   const blocking = issues.filter((issue) => issue.level !== 'warning');
+  const untrustedWarnings = warningIssues.filter((issue) => !isBenignParserWarning(issue.message));
   if (blocking.length > 0 || thrown !== undefined) {
     const details = [
       ...blocking.map((issue) => `${issue.level}: ${issue.message}`),
@@ -401,6 +418,20 @@ export function scanMyBatisMapperXml(relativePath: string, content: string): MyB
       warnings: [
         ...warningMessages,
         `MyBatis XML ${relativePath} is not well-formed and was not scanned (${summarize(details)})`,
+      ],
+    };
+  }
+  if (untrustedWarnings.length > 0) {
+    // A parser warning means the DOM was recovered, not parsed cleanly. Absent an explicit
+    // allowlist entry the recovered DOM may misdescribe structure, attributes or text, so it is
+    // never trusted for MyBatis candidates: the file contributes nothing and is reported incomplete.
+    const details = summarize(untrustedWarnings.map((issue) => `warning: ${issue.message}`));
+    return {
+      candidates: [],
+      stats: { ...baseStats, xml_parse_warnings: 1 },
+      warnings: [
+        ...warningMessages,
+        `MyBatis XML ${relativePath} produced parser warnings and was not scanned (${details})`,
       ],
     };
   }

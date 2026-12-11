@@ -90,6 +90,11 @@ export interface SecurityCandidatesLogEvent {
   readonly dependency_jars_used: number;
   readonly dependency_missing: number;
   readonly dependency_conflicts: number;
+  /** True only for a real time-budget overrun, not for size/count/parse/dir coverage gaps. */
+  readonly timeout: boolean;
+  readonly coverage_complete: boolean;
+  readonly scan_incomplete: boolean;
+  readonly incomplete_reasons: readonly string[];
   readonly scan_elapsed_ms: number;
   readonly query_elapsed_ms: number;
   readonly results_file?: string;
@@ -198,6 +203,16 @@ function headerLines(
       `duplicates=${output.stats.excluded_duplicates} files_scanned=${output.stats.files_scanned} ` +
       `files_skipped=${output.stats.files_skipped} parse_errors=${output.stats.parse_errors} timeout=${output.stats.timeout}`,
   ];
+  // `timeout` above is a real time overrun only; coverage gaps (size/count/dir/parse) are named
+  // separately here so an agent can tell an unmet budget from a time-budget stop.
+  if (output.stats.scan_incomplete) {
+    lines.push(
+      `coverage=incomplete reasons=${output.stats.incomplete_reasons.join(',') || 'unspecified'} ` +
+        `timeout=${output.stats.timeout}`,
+    );
+  } else {
+    lines.push('coverage=complete');
+  }
   if (output.snapshot_id !== undefined) lines.push(`snapshot=${output.snapshot_id.slice(0, 16)}`);
   // Surface the MyBatis XML coverage counters whenever the XML pass did anything, so an agent can
   // never read a `complete` status without seeing whether XML files were skipped or left unscanned.
@@ -210,7 +225,8 @@ function headerLines(
     lines.push(
       `mybatis_xml: files=${output.stats.mybatis_xml_files_scanned} mappers=${output.stats.mybatis_mapper_files} ` +
         `candidates=${output.stats.mybatis_xml_candidates} parse_errors=${output.stats.mybatis_xml_parse_errors} ` +
-        `skipped=${output.stats.mybatis_xml_files_skipped} position_failures=${output.stats.mybatis_xml_position_failures}`,
+        `parse_warnings=${output.stats.mybatis_xml_parse_warnings} skipped=${output.stats.mybatis_xml_files_skipped} ` +
+        `position_failures=${output.stats.mybatis_xml_position_failures}`,
     );
   }
   return lines;
@@ -513,6 +529,10 @@ async function runSecurityCandidatesQuery(
       dependency_jars_used: output.stats.dependency_jars_used,
       dependency_missing: output.stats.dependency_missing,
       dependency_conflicts: output.stats.dependency_conflicts,
+      timeout: output.stats.timeout,
+      coverage_complete: output.stats.coverage_complete,
+      scan_incomplete: output.stats.scan_incomplete,
+      incomplete_reasons: output.stats.incomplete_reasons,
       scan_elapsed_ms: output.timings?.scan_ms ?? Date.now() - startedAt,
       query_elapsed_ms: output.timings?.query_ms ?? Date.now() - startedAt,
       ...(resultsFile !== undefined && { results_file: resultsFile }),
