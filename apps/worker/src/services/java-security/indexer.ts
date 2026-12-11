@@ -63,11 +63,29 @@ export interface ScannedFile {
   readonly bytes: number;
 }
 
+/** Why an eligible file was not collected by the scan. */
+export type ScanSkipReason = 'file_too_large' | 'read_error' | 'stat_error' | 'file_count_budget';
+
+/** One eligible file that was skipped, with a machine-usable reason (relative POSIX path). */
+export interface SkippedScanFile {
+  readonly relPath: string;
+  readonly extension: string;
+  readonly reason: ScanSkipReason;
+}
+
 export interface ScanResult {
   readonly files: readonly ScannedFile[];
   readonly skipped: number;
   readonly truncated: boolean;
   readonly warnings: readonly string[];
+  /** Skipped eligible files per lower-cased extension; used to report XML coverage gaps separately. */
+  readonly skippedByExtension: Readonly<Record<string, number>>;
+  /** Extensions whose per-extension file-count budget was reached (more files may exist). */
+  readonly truncatedExtensions: readonly string[];
+  /** Relative paths and reasons for skipped files, capped by {@link MAX_SKIP_DETAILS}. */
+  readonly skippedFiles: readonly SkippedScanFile[];
+  /** True when {@link skippedFiles} was capped and does not list every skipped file. */
+  readonly skippedFilesTruncated: boolean;
 }
 
 export interface IndexResult {
@@ -128,20 +146,36 @@ async function serializeParse<T>(fn: () => Promise<T>): Promise<T> {
 
 // --- Filesystem scan -----------------------------------------------------------------------
 
+/** Cap on retained skip details, so a huge excluded corpus cannot inflate the scan result. */
+const MAX_SKIP_DETAILS = 200;
+
 interface ScanState {
   skipped: number;
   truncated: boolean;
+  /** True when the time budget (not only the count budget) stopped the walk. */
+  timedOut: boolean;
   /** Collected file count per lower-cased extension, for the independent per-extension budgets. */
   counts: Map<string, number>;
+  skippedByExtension: Map<string, number>;
+  truncatedExtensions: Set<string>;
+  skippedFiles: SkippedScanFile[];
+  skippedFilesTruncated: boolean;
+  /** Absolute deadline (ms epoch) or +Infinity; checked inside the walk so it truly stops it. */
+  readonly deadline: number;
+}
+
+function recordSkip(state: ScanState, relPath: string, extension: string, reason: ScanSkipReason): void {
+  state.skipped += 1;
+  state.skippedByExtension.set(extension, (state.skippedByExtension.get(extension) ?? 0) + 1);
+  if (state.skippedFiles.length >= MAX_SKIP_DETAILS) {
+    state.skippedFilesTruncated = true;
+    return;
+  }
+  state.skippedFiles.push({ relPath, extension, reason });
 }
 
 function extensionLimit(options: ScanOptions, ext: string): number {
   return options.maxFilesPerExtension?.[ext] ?? options.maxFiles;
-}
-
-/** True once every included extension has filled its own budget (nothing left to collect). */
-function allExtensionsCapped(options: ScanOptions, state: ScanState): boolean {
-  return options.includedExtensions.every((ext) => (state.counts.get(ext) ?? 0) >= extensionLimit(options, ext));
 }
 
 async function walk(
@@ -159,8 +193,11 @@ async function walk(
   }
   dirents.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const dirent of dirents) {
-    if (allExtensionsCapped(options, state)) {
+    // Enforce the scan budget inside the walk so a large/slow tree actually stops, rather than only
+    // flipping a flag after the traversal has already finished.
+    if (Date.now() > state.deadline) {
       state.truncated = true;
+      state.timedOut = true;
       return;
     }
     const abs = path.join(dir, dirent.name);
@@ -180,24 +217,26 @@ async function walk(
     // An extension at its cap is skipped but does not stop the walk for the other extensions.
     if ((state.counts.get(ext) ?? 0) >= extensionLimit(options, ext)) {
       state.truncated = true;
+      state.truncatedExtensions.add(ext);
+      recordSkip(state, rel, ext, 'file_count_budget');
       continue;
     }
     let stat: import('node:fs').Stats;
     try {
       stat = await fs.stat(abs);
     } catch {
-      state.skipped += 1;
+      recordSkip(state, rel, ext, 'stat_error');
       continue;
     }
     if (stat.size > options.maxFileBytes) {
-      state.skipped += 1;
+      recordSkip(state, rel, ext, 'file_too_large');
       continue;
     }
     let content: Buffer;
     try {
       content = await fs.readFile(abs);
     } catch {
-      state.skipped += 1;
+      recordSkip(state, rel, ext, 'read_error');
       continue;
     }
     out.push({
@@ -213,21 +252,46 @@ async function walk(
 /** Walk the source root and collect eligible files with their content digests. */
 export async function scanSourceFiles(root: string, options: ScanOptions): Promise<ScanResult> {
   const out: ScannedFile[] = [];
-  const state: ScanState = { skipped: 0, truncated: false, counts: new Map() };
   const startedAt = Date.now();
   const deadline = options.timeoutMs > 0 ? startedAt + options.timeoutMs : Number.POSITIVE_INFINITY;
-  const timer = setInterval(() => {
-    if (Date.now() > deadline) state.truncated = true;
-  }, 250);
+  const state: ScanState = {
+    skipped: 0,
+    truncated: false,
+    timedOut: false,
+    counts: new Map(),
+    skippedByExtension: new Map(),
+    truncatedExtensions: new Set(),
+    skippedFiles: [],
+    skippedFilesTruncated: false,
+    deadline,
+  };
   try {
     await walk(root, root, options, out, state);
-  } finally {
-    clearInterval(timer);
+  } catch {
+    // A walk-level failure never aborts the scan; unfetched files are simply absent from the result.
   }
   if (Date.now() > deadline) state.truncated = true;
   const warnings: string[] = [];
-  if (state.truncated) warnings.push('file scan reached its time or file-count budget; results may be incomplete');
-  return { files: out, skipped: state.skipped, truncated: state.truncated, warnings };
+  if (state.timedOut) {
+    warnings.push('file scan exceeded its time budget; results may be incomplete');
+  } else if (state.truncated) {
+    warnings.push('file scan reached its file-count budget; results may be incomplete');
+  }
+  if (state.skippedFilesTruncated) {
+    warnings.push(`more than ${MAX_SKIP_DETAILS} eligible files were skipped; only the first are listed individually`);
+  }
+  const skippedByExtension: Record<string, number> = {};
+  for (const [ext, count] of state.skippedByExtension) skippedByExtension[ext] = count;
+  return {
+    files: out,
+    skipped: state.skipped,
+    truncated: state.truncated,
+    warnings,
+    skippedByExtension,
+    truncatedExtensions: [...state.truncatedExtensions].sort(),
+    skippedFiles: state.skippedFiles,
+    skippedFilesTruncated: state.skippedFilesTruncated,
+  };
 }
 
 // --- Tree walk -----------------------------------------------------------------------------

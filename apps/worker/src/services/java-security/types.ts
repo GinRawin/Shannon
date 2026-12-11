@@ -62,12 +62,20 @@ export interface MyBatisXmlScanStats {
   readonly xml_files_scanned: number;
   /** XML files whose root element was confirmed to be a MyBatis `<mapper>`. */
   readonly mapper_files_detected: number;
-  /** XML files whose parse failed (fatal parse error); the workflow continues regardless. */
+  /**
+   * XML files that are not well-formed (an `error`/`fatalError` was reported, even when the parser
+   * recovered a DOM); the workflow continues but never treats the recovered DOM as a scan result.
+   */
   readonly xml_parse_errors: number;
   /** De-duplicated number of `${...}` injection sink candidates produced. */
   readonly xml_candidates: number;
   /** `${` occurrences with no matching `}` (not emitted as candidates). */
   readonly malformed_placeholders: number;
+  /**
+   * Files whose decoded text could not be mapped back to the raw source, so positions are
+   * untrustworthy; such a file contributes no candidates and is reported incomplete.
+   */
+  readonly xml_position_failures: number;
 }
 export type SensitiveTarget = 'argument' | 'receiver' | 'return' | 'parameter' | 'annotation' | 'xml_body' | 'none';
 
@@ -372,6 +380,16 @@ export interface CandidateStats {
   readonly mybatis_mapper_files: number;
   /** MyBatis Mapper XML parse failures for this snapshot. */
   readonly mybatis_xml_parse_errors: number;
+  /**
+   * Eligible Mapper XML files that were not scanned (size limit, read/stat failure, or the XML
+   * file-count budget). Any non-zero value means XML coverage is incomplete.
+   */
+  readonly mybatis_xml_files_skipped: number;
+  /**
+   * Mapper XML files whose placeholder positions could not be mapped to the raw source; such files
+   * contribute no candidates, so coverage is incomplete.
+   */
+  readonly mybatis_xml_position_failures: number;
   /** De-duplicated MyBatis XML `${...}` candidates in this snapshot (echoed, query-independent). */
   readonly mybatis_xml_candidates: number;
 }

@@ -199,6 +199,20 @@ function headerLines(
       `files_skipped=${output.stats.files_skipped} parse_errors=${output.stats.parse_errors} timeout=${output.stats.timeout}`,
   ];
   if (output.snapshot_id !== undefined) lines.push(`snapshot=${output.snapshot_id.slice(0, 16)}`);
+  // Surface the MyBatis XML coverage counters whenever the XML pass did anything, so an agent can
+  // never read a `complete` status without seeing whether XML files were skipped or left unscanned.
+  if (
+    output.stats.mybatis_xml_files_scanned > 0 ||
+    output.stats.mybatis_xml_files_skipped > 0 ||
+    output.stats.mybatis_xml_parse_errors > 0 ||
+    output.stats.mybatis_xml_position_failures > 0
+  ) {
+    lines.push(
+      `mybatis_xml: files=${output.stats.mybatis_xml_files_scanned} mappers=${output.stats.mybatis_mapper_files} ` +
+        `candidates=${output.stats.mybatis_xml_candidates} parse_errors=${output.stats.mybatis_xml_parse_errors} ` +
+        `skipped=${output.stats.mybatis_xml_files_skipped} position_failures=${output.stats.mybatis_xml_position_failures}`,
+    );
+  }
   return lines;
 }
 

@@ -9,7 +9,7 @@
  * acceptance cases in Shannon_Java_Source_Sink_Agent_Tool_开发实施文档.md (§6.4, §11.1, §11.2).
  */
 import assert from 'node:assert/strict';
-import { access, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { access, chmod, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -484,8 +484,33 @@ const ok = (condition, message) => {
   const broken = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 100 }, { sourceDir: brokenDir, config });
   ok(broken.status === 'partial', 'T-XML an unparsable Mapper XML yields partial');
   ok(broken.stats.mybatis_xml_parse_errors >= 1, 'T-XML the parse error is counted');
-  ok(broken.warnings.some((warning) => warning.includes('failed to parse XML')), 'T-XML the parse error is disclosed');
+  ok(
+    broken.warnings.some((warning) => warning.includes('is not well-formed') && warning.includes('was not scanned')),
+    'T-XML the parse error is disclosed and the file is reported as unscanned',
+  );
+  ok(broken.candidates.every((c) => !c.file.endsWith('BrokenMapper.xml')), 'T-XML no candidate is emitted from a not-well-formed file');
   ok(broken.candidates.some((c) => c.candidate_source === 'mybatis_xml'), 'T-XML a bad file does not hide the good files\' candidates');
+
+  // A *recoverable* parser `error` (no thrown exception) must still block the file end to end: the
+  // recovered DOM is never scanned, so the result is partial and the file contributes no candidate.
+  const recoverableDir = await mkdtemp(path.join(tmpdir(), 'shannon-jsec-xmlrecoverable-'));
+  await cp(fixture, recoverableDir, { recursive: true });
+  await writeFile(
+    path.join(recoverableDir, 'src/main/resources/mapper/RecoverableMapper.xml'),
+    'junk<mapper namespace="m"><select id="s">SELECT ${y}</select></mapper>',
+    'utf8',
+  );
+  resetSecurityIndexCache();
+  const recoverable = await findSecurityCandidates(
+    { vulnerability_type: 'injection', limit: 100 },
+    { sourceDir: recoverableDir, config },
+  );
+  ok(recoverable.status === 'partial', 'T-XML a recoverable XML error must not report complete');
+  ok(recoverable.stats.mybatis_xml_parse_errors >= 1, 'T-XML the recoverable error is counted as a parse error');
+  ok(
+    recoverable.candidates.every((c) => !c.file.endsWith('RecoverableMapper.xml')),
+    'T-XML a recovered (not well-formed) DOM contributes no candidate',
+  );
 
   const noMapper = await findSecurityCandidates({ vulnerability_type: 'injection', limit: 10 }, { sourceDir: nonJavaDir, config });
   ok(noMapper.status === 'complete', 'T-XML a project without Mapper XML stays complete');
@@ -853,6 +878,88 @@ const ok = (condition, message) => {
   expectDollar('T-XML-pos Chinese', '<mapper namespace="m">\n  <select id="s">\n    SELECT 中文 ${a} 汉字\n  </select>\n</mapper>');
   expectDollar('T-XML-pos CDATA-CRLF', '<mapper namespace="m">\r\n<select id="s"><![CDATA[\r\nSELECT ${a}\r\n]]></select>\r\n</mapper>');
 
+  // --- Entity references must not shift the column: the raw source has `&lt;` (4 chars) where the
+  // DOM decodes it to `<` (1 char), so a decoded-text offset would drift. Every case asserts the
+  // reported column lands on the raw `$`. The placeholder expression itself stays the decoded text.
+  const expectDollarExpr = (label, xml, expr) => {
+    const candidate = scanMyBatisMapperXml('probe.xml', xml).candidates[0];
+    ok(candidate !== undefined, `${label} placeholder is a sink`);
+    if (candidate === undefined) return;
+    const line = xml.split(/\r\n|\r|\n/)[candidate.line - 1];
+    ok(line !== undefined && line[candidate.column - 1] === '$', `${label} column points at the raw placeholder \$`);
+    ok(candidate.placeholder_expression === expr, `${label} keeps the decoded placeholder expression`);
+  };
+  expectDollarExpr(
+    'T-XML-entity lt',
+    '<mapper namespace="m"><select id="s">\n    SELECT * FROM users\n    WHERE age &lt; 18 AND ${column} = 1\n</select></mapper>',
+    '${column}',
+  );
+  expectDollarExpr(
+    'T-XML-entity amp',
+    '<mapper namespace="m"><select id="s">\n    SELECT a &amp; ${column}\n</select></mapper>',
+    '${column}',
+  );
+  expectDollarExpr(
+    'T-XML-entity decimal',
+    '<mapper namespace="m"><select id="s">\n    SELECT &#60; ${column}\n</select></mapper>',
+    '${column}',
+  );
+  expectDollarExpr(
+    'T-XML-entity hex',
+    '<mapper namespace="m"><select id="s">\n    SELECT &#x3C; ${column}\n</select></mapper>',
+    '${column}',
+  );
+  expectDollarExpr(
+    'T-XML-entity mixed',
+    '<mapper namespace="m"><select id="s">\n    SELECT &lt;&amp;&#60;&gt;&quot; ${column}\n</select></mapper>',
+    '${column}',
+  );
+  expectDollarExpr(
+    'T-XML-entity Chinese',
+    '<mapper namespace="m"><select id="s">\n    SELECT 中文 &lt; 汉字 ${column} 结束\n</select></mapper>',
+    '${column}',
+  );
+  expectDollarExpr(
+    'T-XML-entity CRLF',
+    '<mapper namespace="m">\r\n<select id="s">\r\nSELECT &lt; ${column}\r\n</select>\r\n</mapper>',
+    '${column}',
+  );
+
+  // A text node with entities and a following CDATA section both hold placeholders; both must
+  // position against the raw source, and CDATA keeps its own byte-identical offsets.
+  const mixedNodes = scanMyBatisMapperXml(
+    'mixed-nodes.xml',
+    '<mapper namespace="m">\r\n<select id="s">SELECT &lt; ${a} <![CDATA[ AND ${b} ]]></select>\r\n</mapper>',
+  );
+  ok(mixedNodes.candidates.length === 2, 'T-XML entity+CDATA yields both placeholders');
+  for (const candidate of mixedNodes.candidates) {
+    const line = '<mapper namespace="m">\r\n<select id="s">SELECT &lt; ${a} <![CDATA[ AND ${b} ]]></select>\r\n</mapper>'.split('\r\n')[candidate.line - 1];
+    ok(line !== undefined && line[candidate.column - 1] === '$', `T-XML entity+CDATA ${candidate.placeholder_expression} column points at the raw \$`);
+  }
+
+  // --- Parser error levels: a *recoverable* `error` (no thrown exception) still means the file is
+  // not well-formed, so its recovered DOM must never be scanned and no candidate may be emitted.
+  const recoverable = [
+    ['T-XML-recoverable leading junk', 'junk<mapper namespace="m"><select id="s">SELECT ${a}</select></mapper>'],
+    ['T-XML-recoverable trailing content', '<mapper namespace="m"><select id="s">SELECT ${a}</select></mapper>trailing'],
+  ];
+  for (const [label, xml] of recoverable) {
+    const result = scanMyBatisMapperXml('recoverable.xml', xml);
+    ok(result.candidates.length === 0, `${label} emits no candidate from a recovered DOM`);
+    ok(result.stats.xml_parse_errors === 1, `${label} is counted as a parse error`);
+    ok(
+      result.warnings.some((warning) => warning.includes('not well-formed') && warning.includes('was not scanned')),
+      `${label} is disclosed as unscanned`,
+    );
+  }
+  // A `warning` is retained even when the file parses and is scanned.
+  const warned = scanMyBatisMapperXml('warn.xml', '<mapper namespace="m"><select id=s>SELECT ${a}</select></mapper>');
+  ok(warned.candidates.length === 1, 'T-XML-warning the file is still scanned after a warning');
+  ok(
+    warned.warnings.some((warning) => warning.includes('warning:')),
+    'T-XML-warning the parser warning is retained, never silently dropped',
+  );
+
   // A MyBatis mapper DOCTYPE alone identifies the file even without a namespace; no remote DTD is
   // fetched (an unknown host must not stall or fail the parse).
   const dtdOnly = scanMyBatisMapperXml(
@@ -869,6 +976,17 @@ const ok = (condition, message) => {
     '<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://example.invalid/mybatis-3-mapper.dtd">\n<mapper namespace="m"><select id="s">SELECT ${a}</select></mapper>',
   );
   ok(remoteDtd.candidates.length === 1, 'T-XML a remote Mapper DOCTYPE is parsed locally, never fetched');
+  // The canonical MyBatis Public ID carries `//` before `DTD`, so a substring test for
+  // `mybatis.org/DTD Mapper` would miss `-//mybatis.org//DTD Mapper 3.0//EN`. With the System ID
+  // pointing at a local (non-existent on disk) DTD mirror, only the Public ID can identify it.
+  const publicIdOnly = scanMyBatisMapperXml(
+    'public-id-only.xml',
+    '<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "file:///opt/mybatis/dtd/mybatis-3-mapper.dtd">\n<mapper>\n  <select id="s">SELECT ${a}</select>\n</mapper>',
+  );
+  ok(
+    publicIdOnly.stats.mapper_files_detected === 1 && publicIdOnly.candidates.length === 1,
+    'T-XML the standard MyBatis Public ID alone identifies the mapper (local System ID, no fetch)',
+  );
 
   // An unclosed `${` yields no candidate but is counted and disclosed; a bare <mapper> is not a mapper.
   const unclosed = scanMyBatisMapperXml('unclosed.xml', '<mapper namespace="m">\n  <select id="s">SELECT ${a</select>\n</mapper>');
@@ -925,6 +1043,45 @@ const ok = (condition, message) => {
     'T-XML an oversized Mapper XML is skipped by maxFileBytes',
   );
   ok(small.stats.files_skipped >= 1, 'T-XML the skipped oversized XML file is counted');
+  ok(small.status === 'partial', 'T-XML an oversized Mapper XML must not report a complete scan');
+  ok(
+    small.stats.mybatis_xml_files_skipped === 1,
+    'T-XML the oversized Mapper XML is counted in the XML-specific skipped statistic',
+  );
+  ok(
+    small.warnings.some(
+      (warning) => warning.includes('mapper/Big.xml') && warning.includes('size limit') && warning.includes('not scanned'),
+    ),
+    'T-XML the skipped oversized XML file is named with its reason',
+  );
+
+  // An unreadable Mapper XML is skipped for a *read* reason, distinct from a syntax/parse error, and
+  // still marks the scan partial instead of silently hiding a potential sink.
+  if (process.getuid !== undefined && process.getuid() !== 0) {
+    const unreadableDir = await mkdtemp(path.join(tmpdir(), 'shannon-jsec-xmlunread-'));
+    await mkdir(path.join(unreadableDir, 'src/main/resources/mapper'), { recursive: true });
+    await writeFile(path.join(unreadableDir, 'src/main/resources/mapper/Secret.xml'), mapper('secret', 'secret'), 'utf8');
+    await chmod(path.join(unreadableDir, 'src/main/resources/mapper/Secret.xml'), 0o000);
+    resetSecurityIndexCache();
+    const unreadable = await findSecurityCandidates(
+      { vulnerability_type: 'injection', limit: 100 },
+      { sourceDir: unreadableDir, config },
+    );
+    ok(unreadable.status === 'partial', 'T-XML an unreadable Mapper XML must not report a complete scan');
+    ok(
+      unreadable.stats.mybatis_xml_files_skipped >= 1,
+      'T-XML the unreadable Mapper XML is counted in the XML-specific skipped statistic',
+    );
+    ok(
+      unreadable.stats.mybatis_xml_parse_errors === 0,
+      'T-XML a read failure is not mislabeled as an XML parse error',
+    );
+    ok(
+      unreadable.warnings.some((warning) => warning.includes('Secret.xml') && warning.includes('could not be read')),
+      'T-XML the unreadable Mapper XML is named with its read reason',
+    );
+    ok(xmlCandidatesOf(unreadable.candidates, { expr: '${secret}' }).length === 0, 'T-XML an unreadable file contributes no candidate');
+  }
 
   // The XML budget is independent of the Java budget: three Mappers but only two Java files, with
   // maxFiles=2, so Java still scans both files while the third Mapper is dropped.
@@ -950,6 +1107,35 @@ const ok = (condition, message) => {
   ok(xmlCandidatesOf(capped.candidates, { expr: '${a}' }).length === 1, 'T-XML mappers within the XML budget are scanned');
   ok(capped.stats.files_scanned === 2, 'T-XML the XML cap does not reduce the Java file budget');
   ok(at(capped.candidates, dao, lines.sqlConcat) !== undefined, 'T-XML Java injection candidates survive an XML-dominant tree');
+  ok(
+    capped.stats.mybatis_xml_files_skipped === 1,
+    'T-XML the Mapper XML dropped by the file-count budget is counted in the skipped statistic',
+  );
+  ok(
+    capped.warnings.some((warning) => warning.includes('file-count budget')),
+    'T-XML the XML file-count budget gap is disclosed',
+  );
+
+  // The scan *time* budget must actually abort the walk: a large tree with a 1 ms budget ends the
+  // traversal early and reports partial, rather than finishing as if coverage were complete. The
+  // tree is large enough that the walk cannot finish inside the budget on any realistic machine.
+  const budgetDir = await mkdtemp(path.join(tmpdir(), 'shannon-jsec-xmltimeout-'));
+  await mkdir(path.join(budgetDir, 'src/main/resources/mapper'), { recursive: true });
+  await mkdir(path.join(budgetDir, 'src/main/java/app'), { recursive: true });
+  for (let i = 0; i < 400; i += 1) {
+    await writeFile(path.join(budgetDir, `src/main/resources/mapper/M${i}.xml`), mapper(`m${i}`, `v${i}`), 'utf8');
+    await writeFile(path.join(budgetDir, `src/main/java/app/C${i}.java`), `package app; class C${i} {}\n`, 'utf8');
+  }
+  resetSecurityIndexCache();
+  const timedOut = await findSecurityCandidates(
+    { vulnerability_type: 'injection', limit: 100 },
+    { sourceDir: budgetDir, config: { ...config, timeoutMs: 1 } },
+  );
+  ok(timedOut.status === 'partial', 'T-XML a scan that hits its time budget returns partial, never complete');
+  ok(
+    timedOut.warnings.some((warning) => warning.includes('time budget')),
+    'T-XML the time-budget stop is disclosed',
+  );
 }
 
 console.log(`java-security-candidates: ${checks} assertions passed`);

@@ -151,7 +151,7 @@ filtered: `stmt.executeQuery("SELECT * FROM users")`, `out.write("<h1>Hello</h1>
 | `SHANNON_SECURITY_CANDIDATES_ENABLED` | `true` | When `false`, the tool is not registered and no index is built. |
 | `SHANNON_SECURITY_CANDIDATES_TIMEOUT_MS` | `30000` | Time budget for the file scan and for the AST index. |
 | `SHANNON_SECURITY_CANDIDATES_MAX_FILE_BYTES` | `1048576` | Files larger than this are skipped and counted. |
-| `SHANNON_SECURITY_CANDIDATES_MAX_FILES` | `20000` | Upper bound on scanned files. |
+| `SHANNON_SECURITY_CANDIDATES_MAX_FILES` | `20000` | Upper bound on scanned **Java** files. Mapper XML uses an independent budget of `min(MAX_FILES, 5000)`; neither kind can starve the other. |
 | `SHANNON_SECURITY_CANDIDATES_MAX_RESULTS` | `100` | Upper bound on `limit`. |
 | `SHANNON_SECURITY_CANDIDATES_SYMBOL_SOLVER_ENABLED` | `true` | When `false`, no JavaParser pass runs (`symbol_status=disabled`); the Tree-sitter path still works. |
 | `SHANNON_SECURITY_CANDIDATES_SYMBOL_SOLVER_JAR` | `/app/tools/java-security-symbol-resolver/java-security-symbol-resolver.jar` | Trusted resolver JAR; the value is part of the snapshot identity. |
@@ -166,8 +166,8 @@ is reported.
 
 ## Caching
 
-The enhanced index is written under `<target>/.shannon/cache/security-candidates/v2/` (`index.json` +
-`manifest.json`; index schema version 2). The `snapshotId` binds the per-file content SHA-256
+The enhanced index is written under `<target>/.shannon/cache/security-candidates/v3/` (`index.json` +
+`manifest.json`; index schema version 3). The `snapshotId` binds the per-file content SHA-256
 manifest, the rule version hash, the scan parameters, the index schema version, and the symbol
 identity (protocol version, resolver JAR SHA-256, JDK version/vendor, solver enabled, heap/timeout/
 dependency budgets, the source-root list, and the accepted dependency JAR contents) — not Git HEAD
@@ -178,7 +178,7 @@ calls (all five classes, prefetch and paging) share a single build **and a singl
 (single-flight). Across processes, a fresh process re-hashes files and reuses the parsed index from
 disk. Builds are idempotent, so the best-effort cross-process lock is only an optimization.
 
-Cursors are opaque and bound to `snapshot_id + rule_version + query + sort_version` (sort version 2);
+Cursors are opaque and bound to `snapshot_id + rule_version + query + sort_version` (sort version 3);
 a cursor from a different snapshot or query returns `invalid_cursor` rather than silently restarting
 at page one.
 
@@ -188,7 +188,15 @@ Infrastructure faults never fail the agent: a missing parser, an unreadable rule
 becomes `partial`/`unavailable` with a structured warning. A malformed rule file is reported, never
 treated as an empty (clean) scan. An individual Java file that Tree-sitter cannot parse increments
 `stats.parse_errors`, is named in `warnings`, and makes the result `partial` so partial coverage is never
-reported as a clean `complete` scan. A missing JVM, a missing resolver JAR, a crashed/over-budget
+reported as a clean `complete` scan. A Mapper XML file that is not well-formed — a parser `error` or
+`fatalError`, even when the parser recovers a partial DOM — is never scanned: no candidate is emitted,
+`mybatis_xml_parse_errors` is incremented, and the result becomes `partial`. Parser `warning`s are
+retained in `warnings`. Eligible Mapper XML files the scan never read (per-file size limit, read/stat
+failure, or the XML file-count budget) are counted in `mybatis_xml_files_skipped` and named with their
+reason in `warnings`; any non-zero value also makes the result `partial`, so an unscanned XML file is
+never silently reported as a clean scan and is never conflated with a parse error. A file whose `${`
+positions cannot be mapped back to the raw XML source is counted in `mybatis_xml_position_failures`,
+contributes no candidates, and likewise degrades the result to `partial`. A missing JVM, a missing resolver JAR, a crashed/over-budget
 process or a broken protocol line surfaces as `symbol_status=partial|unavailable` with its reason
 codes; `symbol_status=complete` means only that the batch finished, not that every type resolved.
 
@@ -254,6 +262,10 @@ See `docs/java-security-rule-expansion.md` for the counts, acceptance results an
   every `${...}` string substitution as a structural SQL Sink. `#{...}` (PreparedStatement binding) is
   **not** a sink, and neither are XML comments, attributes, `<resultMap>` text or non-Mapper XML. `<include>`
   expansion, parameter Java types and data-flow are deliberately not analyzed — the agent does that by hand.
+  Positions are mapped back from the DOM's decoded text to the raw source, so an entity (`&lt;`, `&amp;`,
+  `&#60;`, `&#x3C;`, …) before `${` never shifts the reported line/column; LF, CRLF, Chinese text and
+  CDATA are all handled, and a node that cannot be mapped exactly makes the file incomplete instead of
+  mis-positioned.
 - **MyBatis XML candidates never claim a vulnerability.** They are structural leads only; runtime
   controllability and whitelist validation are not analyzed.
 - **No cross-procedure/trace analysis.** Only per-call positions are reported.
@@ -278,10 +290,12 @@ node scripts/test-java-security-symbol-resolver.mjs   # builds the resolver firs
 `test-java-security-importer.mjs` covers the T01-T17 conversion/merge acceptance cases.
 `test-java-security-candidates.mjs` copies `scripts/fixtures/java-security/repo` and
 `scripts/fixtures/java-security/upstream` into temporary directories and covers T04, T18-T23, T26,
-T28, T29-T31 and the MyBatis XML cases T-XML-01..T-XML-17 (selector/statement/fragment/CDATA/`<selectKey>`
+T28, T29-T31 and the MyBatis XML cases (selector/statement/fragment/CDATA/`<selectKey>`
 `${...}` sinks, `#{...}`/comment/attribute/`<resultMap>`/non-Mapper exclusions, exact `${` line/column
-on LF/CRLF/Chinese/CDATA, injection-only admission, unified `function_name` search, unified sort/pagination
-and MyBatis XML cache invalidation) (SQL/command/XSS/SSRF/auth/authz retention and filtering, real upstream APIs matched
+on LF/CRLF/Chinese/CDATA and before `&lt;`/`&amp;`/`&#60;`/`&#x3C;`/mixed entities, recoverable parser
+`error`s and retained `warning`s, the MyBatis Public-ID-only mapper, oversized/unreadable/over-budget
+XML that must not report `complete`, injection-only admission, unified `function_name` search, unified
+sort/pagination and MyBatis XML cache invalidation) (SQL/command/XSS/SSRF/auth/authz retention and filtering, real upstream APIs matched
 without a `function_name`, five-category pagination, cursor/rule-hash binding, concurrency, the
 disable switch, sub-agent role→class resolution, and the automatic prefetch block including its
 no-audit-leak guarantee). It disables the optional solver so the legacy Tree-sitter recall path stays

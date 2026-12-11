@@ -12,11 +12,29 @@
  * MyBatis `<mapper>`, walks only the *statement/fragment* subtrees, and reports every `${...}`
  * placeholder as a potential Injection sink. It never expands `<include>`, never follows a DTD, never
  * touches the network, never executes target code, and never claims a vulnerability. `#{...}`
- * (PreparedStatement binding) is deliberately not a sink. The DOM parser is `@xmldom/xmldom@0.9.12`
- * with the node `locator` enabled so `${` positions are exact.
+ * (PreparedStatement binding) is deliberately not a sink.
+ *
+ * Reliability contracts:
+ *  - The DOM parser reports `warning`, `error` and `fatalError`. Any recoverable `error`/`fatalError`
+ *    means the file is *not* well-formed and its recovered DOM is never scanned: no candidate is
+ *    emitted and the file is counted as a parse error, so partial coverage is never reported as
+ *    complete. `warning` messages are retained, never silently dropped.
+ *  - `${` positions are mapped from the DOM's decoded text back to the *raw* XML source, so XML
+ *    entities (`&lt;`, `&amp;`, `&#60;`, `&#x3C;`, …) before the placeholder do not shift the column.
+ *    When a node cannot be mapped back exactly, the whole file is reported incomplete rather than
+ *    positioned incorrectly.
+ *  - The parser normalizes line endings exactly like `@xmldom/xmldom` does, so LF and CRLF positions
+ *    keep matching the raw file.
  */
 
-import { DOMParser, type Document, type DocumentType, type Element, type Node } from '@xmldom/xmldom';
+import {
+  DOMParser,
+  type Document,
+  type DocumentType,
+  type Element,
+  type Node,
+  normalizeLineEndings,
+} from '@xmldom/xmldom';
 import {
   MAX_CANDIDATE_CODE_LENGTH,
   type MyBatisStatementType,
@@ -25,7 +43,7 @@ import {
 } from './types.js';
 
 /** Scanner implementation identity; bump to invalidate cached XML candidates. */
-export const MYBATIS_XML_SCANNER_VERSION = 1;
+export const MYBATIS_XML_SCANNER_VERSION = 2;
 /** Pinned parser identity; bump (or change the dependency) to invalidate cached XML candidates. */
 export const MYBATIS_XML_PARSER_VERSION = '0.9.12';
 
@@ -33,20 +51,46 @@ const NODE_ELEMENT = 1;
 const NODE_TEXT = 3;
 const NODE_CDATA = 4;
 
+const CDATA_OPEN = '<![CDATA[';
+const CDATA_CLOSE = ']]>';
+
+/** The XML predefined entities; matches `@xmldom/xmldom`'s XML entity map for `text/xml`. */
+const XML_ENTITIES: Readonly<Record<string, string>> = {
+  amp: '&',
+  apos: "'",
+  gt: '>',
+  lt: '<',
+  quot: '"',
+};
+
 /** Statement/fragment element local names that own scannable SQL text. */
 const STATEMENT_TAGS: ReadonlySet<string> = new Set(['select', 'insert', 'update', 'delete', 'sql']);
+
+type XmlIssueLevel = 'warning' | 'error' | 'fatalError';
+
+interface XmlIssue {
+  readonly level: XmlIssueLevel;
+  readonly message: string;
+}
 
 /** Cheap pre-screen: only DOM-parse a file that could be a MyBatis mapper. */
 function looksLikeMapper(content: string): boolean {
   return /<(?:[A-Za-z_][\w.-]*:)?mapper\b/u.test(content) || /mybatis-3-mapper/iu.test(content);
 }
 
-/** Whether a DOCTYPE points at the MyBatis mapper DTD. */
+/**
+ * Whether a DOCTYPE points at the MyBatis mapper DTD.
+ *
+ * The canonical Public ID is `-//mybatis.org//DTD Mapper 3.0//EN` (note the `//`), so a naive
+ * `mybatis.org/DTD Mapper` substring never matches it; the System ID may be a local mirror.
+ */
 function dtdSignalsMyBatis(doctype: DocumentType | null): boolean {
   if (doctype === null) return false;
   const pub = doctype.publicId ?? '';
   const sys = doctype.systemId ?? '';
-  return sys.includes('mybatis-3-mapper.dtd') || pub.includes('mybatis.org/DTD Mapper') || sys.includes('mybatis');
+  const publicSignalsMapper = pub.includes('mybatis.org') && /DTD\s+Mapper/iu.test(pub);
+  const systemSignalsMapper = sys.includes('mybatis-3-mapper.dtd') || /mybatis/iu.test(sys);
+  return publicSignalsMapper || systemSignalsMapper;
 }
 
 interface StatementContext {
@@ -60,7 +104,7 @@ interface ScanState {
   readonly candidates: SecurityCandidate[];
   readonly warnings: string[];
   malformed: number;
-  positionErrors: number;
+  positionFailures: number;
 }
 
 export interface MyBatisXmlScanResult {
@@ -74,37 +118,131 @@ function collapse(text: string, max: number): string {
   return oneLine.length > max ? `${oneLine.slice(0, max - 1)}…` : oneLine;
 }
 
-function countNewlines(text: string): number {
-  let count = 0;
-  for (let i = 0; i < text.length; i += 1) if (text.charCodeAt(i) === 10) count += 1;
-  return count;
+function summarize(messages: readonly string[]): string {
+  const head = messages.slice(0, 3).join('; ');
+  return messages.length > 3 ? `${head}; …(+${messages.length - 3} more)` : head;
+}
+
+// --- Raw source position mapping -----------------------------------------------------------
+
+/**
+ * A line-ending-normalized copy of the file plus the offset of every line start. `@xmldom/xmldom`
+ * normalizes the source before parsing and reports node positions against that normalized string, so
+ * all offsets here live in the same coordinate space (identical to the raw file for LF/CRLF).
+ */
+interface SourceMap {
+  readonly text: string;
+  readonly lineStarts: readonly number[];
+}
+
+function buildSourceMap(content: string): SourceMap {
+  const text = normalizeLineEndings(content);
+  const lineStarts: number[] = [0];
+  for (let i = 0; i < text.length; i += 1) {
+    if (text.charCodeAt(i) === 10) lineStarts.push(i + 1);
+  }
+  return { text, lineStarts };
+}
+
+/** Raw offset (in the normalized source) of a node's own start, from the parser's locator. */
+function rawOffsetOfNode(source: SourceMap, node: Node): number | undefined {
+  const line = node.lineNumber;
+  const column = node.columnNumber;
+  if (line === undefined || column === undefined) return undefined;
+  const lineStart = source.lineStarts[line - 1];
+  if (lineStart === undefined) return undefined;
+  return lineStart + column - 1;
+}
+
+/** 1-based line/column for a raw offset, against the normalized source. */
+function lineColumnAt(source: SourceMap, offset: number): { line: number; column: number } {
+  let low = 0;
+  let high = source.lineStarts.length - 1;
+  while (low < high) {
+    const mid = (low + high + 1) >> 1;
+    const start = source.lineStarts[mid];
+    if (start !== undefined && start <= offset) low = mid;
+    else high = mid - 1;
+  }
+  const lineStart = source.lineStarts[low] ?? 0;
+  return { line: low + 1, column: offset - lineStart + 1 };
+}
+
+/** Decode one XML reference such as `&lt;`, `&#60;` or `&#x1F600;`; `undefined` when invalid. */
+function decodeEntityRef(ref: string): string | undefined {
+  const body = ref.slice(1, -1);
+  const named = XML_ENTITIES[body];
+  if (named !== undefined) return named;
+  if (body.charCodeAt(0) !== 0x23 /* '#' */) return undefined;
+  const digits = body.slice(1);
+  if (digits.length === 0) return undefined;
+  const first = digits.charCodeAt(0);
+  const code = first === 0x78 || first === 0x58 ? Number.parseInt(digits.slice(1), 16) : Number.parseInt(digits, 10);
+  if (!Number.isInteger(code) || code < 0 || code > 0x10ffff) return undefined;
+  if (code > 0xffff) {
+    const shifted = code - 0x10000;
+    return String.fromCharCode(0xd800 + (shifted >> 10), 0xdc00 + (shifted & 0x3ff));
+  }
+  return String.fromCharCode(code);
 }
 
 /**
- * Position of a character offset inside one text/CDATA node.
- *
- * `node.lineNumber` is the 1-based line of the node's own start and `node.columnNumber` its 1-based
- * column; both are set by `@xmldom/xmldom`'s locator against the line-ending-normalized source. The
- * offset is the 0-based character index of `${` inside the node's decoded `nodeValue`, so a plain
- * `\n` scan yields exact line/column deltas (verified against LF, CRLF, CDATA and multi-byte fixtures).
+ * Map a decoded text node back to raw offsets: for every decoded UTF-16 index it returns the raw
+ * source offset that produced it, expanding named and numeric character references. Returns
+ * `undefined` when the raw bytes under the node's anchor do not decode exactly to `value`, so a
+ * caller can never position a candidate on a mismatched mapping.
  */
-function positionOf(node: Node, offset: number, before: string): { line: number; column: number } | undefined {
-  const baseLine = node.lineNumber;
-  const baseColumn = node.columnNumber;
-  if (baseLine === undefined || baseColumn === undefined) return undefined;
-  const newlines = countNewlines(before);
-  if (newlines === 0) return { line: baseLine, column: baseColumn + offset };
-  const lastNewline = before.lastIndexOf('\n');
-  return { line: baseLine + newlines, column: before.length - lastNewline };
+function mapTextNode(source: SourceMap, start: number, value: string): readonly number[] | undefined {
+  const src = source.text;
+  const offsets: number[] = [];
+  let raw = start;
+  let decoded = 0;
+  let out = '';
+  while (decoded < value.length) {
+    if (raw >= src.length) return undefined;
+    const code = src.charCodeAt(raw);
+    if (code === 0x3c /* '<' */) return undefined; // raw markup ends the text run
+    if (code === 0x26 /* '&' */) {
+      const semi = src.indexOf(';', raw + 1);
+      if (semi === -1) return undefined;
+      const piece = decodeEntityRef(src.slice(raw, semi + 1));
+      if (piece === undefined || decoded + piece.length > value.length) return undefined;
+      for (let k = 0; k < piece.length; k += 1) offsets.push(raw);
+      out += piece;
+      decoded += piece.length;
+      raw = semi + 1;
+      continue;
+    }
+    offsets.push(raw);
+    out += src.charAt(raw);
+    decoded += 1;
+    raw += 1;
+  }
+  if (out !== value) return undefined;
+  if (raw < src.length && src.charCodeAt(raw) !== 0x3c) return undefined;
+  return offsets;
 }
 
-/** The raw SQL line that holds `${`, for a compact `code` preview. */
-function codeFor(text: string, offset: number): string {
+/** Map a CDATA node's decoded value (identity, no entity decoding) back to raw offsets. */
+function mapCdataNode(source: SourceMap, start: number, value: string): readonly number[] | undefined {
+  const src = source.text;
+  if (!src.startsWith(CDATA_OPEN, start)) return undefined;
+  const contentStart = start + CDATA_OPEN.length;
+  const contentEnd = contentStart + value.length;
+  if (src.slice(contentStart, contentEnd) !== value) return undefined;
+  if (!src.startsWith(CDATA_CLOSE, contentEnd)) return undefined;
+  const offsets: number[] = [];
+  for (let k = 0; k < value.length; k += 1) offsets.push(contentStart + k);
+  return offsets;
+}
+
+/** The raw SQL line that holds `${`, for a compact `code` preview (entities kept verbatim). */
+function rawLineAt(source: SourceMap, offset: number): string {
+  const text = source.text;
   const lineStart = text.lastIndexOf('\n', offset) + 1;
   const nextNewline = text.indexOf('\n', offset);
   const lineEnd = nextNewline === -1 ? text.length : nextNewline;
-  const line = text.slice(lineStart, lineEnd);
-  return collapse(line.trim().length > 0 ? line : text, MAX_CANDIDATE_CODE_LENGTH);
+  return collapse(text.slice(lineStart, lineEnd), MAX_CANDIDATE_CODE_LENGTH);
 }
 
 function buildReason(expression: string): string {
@@ -126,10 +264,26 @@ function fqnFor(namespace: string | undefined, statementId: string | undefined):
   return statementId ?? namespace ?? '';
 }
 
-/** Extract every `${...}` in one text/CDATA node using only its decoded content offsets. */
-function extractPlaceholders(node: Node, ctx: StatementContext, state: ScanState): void {
+/** Extract every fully closed `${...}` in one text/CDATA node, positioned against the raw source. */
+function extractPlaceholders(node: Node, ctx: StatementContext, state: ScanState, source: SourceMap): void {
   const text = node.nodeValue ?? '';
   if (text.indexOf('$') === -1) return;
+
+  const start = rawOffsetOfNode(source, node);
+  if (start === undefined) {
+    state.positionFailures += 1;
+    state.warnings.push(`cannot locate a text node in ${state.relativePath} (node locator unavailable)`);
+    return;
+  }
+  const offsets = node.nodeType === NODE_CDATA ? mapCdataNode(source, start, text) : mapTextNode(source, start, text);
+  if (offsets === undefined) {
+    state.positionFailures += 1;
+    state.warnings.push(
+      `cannot map decoded SQL text back to the raw XML in ${state.relativePath}; the file is reported incomplete`,
+    );
+    return;
+  }
+
   let cursor = 0;
   while (cursor < text.length) {
     const dollar = text.indexOf('$', cursor);
@@ -141,24 +295,21 @@ function extractPlaceholders(node: Node, ctx: StatementContext, state: ScanState
     const close = text.indexOf('}', dollar + 2);
     if (close === -1) {
       state.malformed += 1;
-      const before = text.slice(0, dollar);
-      const pos = positionOf(node, dollar, before);
-      const where = pos !== undefined ? `${state.relativePath}:${pos.line}:${pos.column}` : state.relativePath;
+      const rawOffset = offsets[dollar];
+      const where =
+        rawOffset !== undefined ? `${state.relativePath}:${lineColumnAt(source, rawOffset).line}` : state.relativePath;
       state.warnings.push(`incomplete MyBatis placeholder at ${where} (no closing '}')`);
       break;
     }
-    const expression = text.slice(dollar, close + 1);
-    const before = text.slice(0, dollar);
-    const pos = positionOf(node, dollar, before);
-    if (pos === undefined) {
-      // The locator is always enabled; this only fires if a future parser stops emitting positions.
-      state.positionErrors += 1;
-      state.warnings.push(
-        `cannot position MyBatis placeholder ${expression} in ${state.relativePath} (node locator unavailable)`,
-      );
+    const rawOffset = offsets[dollar];
+    if (rawOffset === undefined) {
+      state.positionFailures += 1;
+      state.warnings.push(`cannot position a MyBatis placeholder in ${state.relativePath}`);
       cursor = close + 1;
       continue;
     }
+    const expression = text.slice(dollar, close + 1);
+    const pos = lineColumnAt(source, rawOffset);
     const namespace = ctx.namespace;
     const fqn = fqnFor(namespace, ctx.statementId);
     state.candidates.push({
@@ -173,7 +324,7 @@ function extractPlaceholders(node: Node, ctx: StatementContext, state: ScanState
       ...(fqn.length > 0 && { containing_symbol: fqn }),
       function: fqn,
       confidence: 'structural',
-      code: codeFor(text, dollar),
+      code: rawLineAt(source, rawOffset),
       constant_state: 'unknown',
       reason: buildReason(expression),
       rule_ids: [],
@@ -187,13 +338,13 @@ function extractPlaceholders(node: Node, ctx: StatementContext, state: ScanState
 }
 
 /** Recurse over the descendants of a statement/fragment element, carrying the statement context. */
-function walk(node: Node, ctx: StatementContext, state: ScanState): void {
+function walk(node: Node, ctx: StatementContext, state: ScanState, source: SourceMap): void {
   for (const child of node.childNodes) {
     if (child.nodeType === NODE_ELEMENT) {
       const childCtx: StatementContext = child.localName === 'selectKey' ? { ...ctx, statementType: 'selectKey' } : ctx;
-      walk(child, childCtx, state);
+      walk(child, childCtx, state, source);
     } else if (child.nodeType === NODE_TEXT || child.nodeType === NODE_CDATA) {
-      extractPlaceholders(child, ctx, state);
+      extractPlaceholders(child, ctx, state, source);
     }
     // Comments, processing instructions and doctype nodes are intentionally skipped.
   }
@@ -202,54 +353,87 @@ function walk(node: Node, ctx: StatementContext, state: ScanState): void {
 /**
  * Scan one XML file's content for MyBatis Mapper `${...}` sinks.
  *
- * The function never throws: a parse failure is reported in `stats.xml_parse_errors` with a warning
- * and an empty candidate list, so a single bad file can never break the surrounding workflow.
+ * The function never throws. A parse failure (including a *recoverable* `error`/`fatalError`, which
+ * xmldom reports without necessarily throwing) is counted in `stats.xml_parse_errors` and produces no
+ * candidates, so a partially recovered DOM is never mistaken for a complete scan.
  */
 export function scanMyBatisMapperXml(relativePath: string, content: string): MyBatisXmlScanResult {
-  const emptyStats: MyBatisXmlScanStats = {
+  const baseStats: MyBatisXmlScanStats = {
     xml_files_scanned: 1,
     mapper_files_detected: 0,
     xml_parse_errors: 0,
     xml_candidates: 0,
     malformed_placeholders: 0,
+    xml_position_failures: 0,
   };
 
   if (!looksLikeMapper(content)) {
-    return { candidates: [], stats: emptyStats, warnings: [] };
+    return { candidates: [], stats: baseStats, warnings: [] };
   }
 
-  let doc: Document;
+  const issues: XmlIssue[] = [];
+  let doc: Document | undefined;
+  let thrown: string | undefined;
   try {
-    const parser = new DOMParser({ locator: true, onError: () => undefined });
+    const parser = new DOMParser({
+      locator: true,
+      onError: (level, message) => {
+        issues.push({ level, message });
+      },
+    });
     doc = parser.parseFromString(content, 'text/xml');
   } catch (error) {
+    thrown = error instanceof Error ? error.message : String(error);
+  }
+
+  const warningMessages = issues
+    .filter((issue) => issue.level === 'warning')
+    .map((issue) => `MyBatis XML ${relativePath} warning: ${issue.message}`);
+  const blocking = issues.filter((issue) => issue.level !== 'warning');
+  if (blocking.length > 0 || thrown !== undefined) {
+    const details = [
+      ...blocking.map((issue) => `${issue.level}: ${issue.message}`),
+      ...(thrown !== undefined ? [`fatalError: ${thrown}`] : []),
+    ];
     return {
       candidates: [],
-      stats: { ...emptyStats, xml_parse_errors: 1 },
-      warnings: [`failed to parse XML ${relativePath}: ${error instanceof Error ? error.message : String(error)}`],
+      stats: { ...baseStats, xml_parse_errors: 1 },
+      warnings: [
+        ...warningMessages,
+        `MyBatis XML ${relativePath} is not well-formed and was not scanned (${summarize(details)})`,
+      ],
+    };
+  }
+  if (doc === undefined) {
+    return {
+      candidates: [],
+      stats: { ...baseStats, xml_parse_errors: 1 },
+      warnings: [...warningMessages, `MyBatis XML ${relativePath} produced no document`],
     };
   }
 
   const root = doc.documentElement;
-  if (root === null || root === undefined || root.localName !== 'mapper') {
-    const noRoot = root === null || root === undefined;
+  if (root === null || root === undefined) {
     return {
       candidates: [],
-      stats: { ...emptyStats, xml_parse_errors: noRoot ? 1 : 0 },
-      warnings: noRoot ? [`failed to parse XML ${relativePath} (no root element)`] : [],
+      stats: { ...baseStats, xml_parse_errors: 1 },
+      warnings: [...warningMessages, `MyBatis XML ${relativePath} has no root element`],
     };
+  }
+  if (root.localName !== 'mapper') {
+    return { candidates: [], stats: baseStats, warnings: warningMessages };
   }
 
   const namespaceAttr = root.getAttribute('namespace');
   const namespace = namespaceAttr === null ? undefined : namespaceAttr;
   const namespaceNonEmpty = namespaceAttr !== null && namespaceAttr.trim().length > 0;
   const isMapper = namespaceNonEmpty || dtdSignalsMyBatis(doc.doctype ?? null);
-
   if (!isMapper) {
-    return { candidates: [], stats: emptyStats, warnings: [] };
+    return { candidates: [], stats: baseStats, warnings: warningMessages };
   }
 
-  const state: ScanState = { relativePath, candidates: [], warnings: [], malformed: 0, positionErrors: 0 };
+  const source = buildSourceMap(content);
+  const state: ScanState = { relativePath, candidates: [], warnings: [], malformed: 0, positionFailures: 0 };
 
   for (const child of root.childNodes) {
     if (child.nodeType !== NODE_ELEMENT) continue;
@@ -260,15 +444,32 @@ export function scanMyBatisMapperXml(relativePath: string, content: string): MyB
     const statementType: MyBatisStatementType =
       localName === 'sql' ? 'sql_fragment' : (localName as MyBatisStatementType);
     const ctx: StatementContext = { namespace, statementId, statementType };
-    walk(child, ctx, state);
+    walk(child, ctx, state, source);
   }
 
-  const stats: MyBatisXmlScanStats = {
-    xml_files_scanned: 1,
-    mapper_files_detected: 1,
-    xml_parse_errors: 0,
-    xml_candidates: state.candidates.length,
-    malformed_placeholders: state.malformed,
+  const warnings = [...warningMessages, ...state.warnings];
+  if (state.positionFailures > 0) {
+    // A node we could not map back to raw source means the file's positions are not trustworthy.
+    return {
+      candidates: [],
+      stats: {
+        ...baseStats,
+        mapper_files_detected: 1,
+        malformed_placeholders: state.malformed,
+        xml_position_failures: state.positionFailures,
+      },
+      warnings,
+    };
+  }
+
+  return {
+    candidates: state.candidates,
+    stats: {
+      ...baseStats,
+      mapper_files_detected: 1,
+      xml_candidates: state.candidates.length,
+      malformed_placeholders: state.malformed,
+    },
+    warnings,
   };
-  return { candidates: state.candidates, stats, warnings: state.warnings };
 }

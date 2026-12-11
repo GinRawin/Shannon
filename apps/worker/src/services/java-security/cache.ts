@@ -18,7 +18,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { indexFiles, type ScanOptions, scanSourceFiles } from './indexer.js';
+import { indexFiles, type ScanOptions, type ScanSkipReason, type SkippedScanFile, scanSourceFiles } from './indexer.js';
 import { MYBATIS_XML_PARSER_VERSION, MYBATIS_XML_SCANNER_VERSION, scanMyBatisMapperXml } from './mybatis-xml.js';
 import { type LoadedRuleSet, loadRuleSet } from './rules.js';
 import { collectDependencyJars } from './symbol-dependencies.js';
@@ -186,6 +186,16 @@ export interface IndexStats {
   readonly mybatis_mapper_files: number;
   /** MyBatis Mapper XML parse failures for this snapshot. */
   readonly mybatis_xml_parse_errors: number;
+  /**
+   * Eligible Mapper XML files that were not scanned (size limit, read/stat failure, or the XML
+   * file-count budget). A non-zero value means XML coverage is incomplete.
+   */
+  readonly mybatis_xml_files_skipped: number;
+  /**
+   * Mapper XML files whose placeholder positions could not be mapped to the raw source; such files
+   * contribute no candidates, so coverage is incomplete.
+   */
+  readonly mybatis_xml_position_failures: number;
   /** De-duplicated MyBatis XML `${...}` candidates in this snapshot. */
   readonly mybatis_xml_candidates: number;
 }
@@ -547,24 +557,69 @@ interface MyBatisXmlPassResult {
   readonly stats: MyBatisXmlScanStats;
   readonly warnings: readonly string[];
   readonly truncated: boolean;
+  /**
+   * Eligible Mapper XML files that the filesystem walk never delivered to this pass, grouped by
+   * reason. A read failure here is distinct from a DOM parse failure in `stats.xml_parse_errors`.
+   */
+  readonly skipped: readonly SkippedScanFile[];
+  /** True when {@link skipped} was capped by the walk and does not list every skipped XML file. */
+  readonly skippedTruncated: boolean;
+  /** Files delivered by the walk that could not be read at scan time (distinct from a DOM parse error). */
+  readonly readFailures: number;
+}
+
+/** Human-readable wording for a skip reason, so warnings name the actual gap instead of a generic error. */
+function xmlSkipReasonText(reason: ScanSkipReason): string {
+  switch (reason) {
+    case 'file_too_large':
+      return 'exceeds the per-file size limit and was not scanned';
+    case 'read_error':
+      return 'could not be read and was not scanned';
+    case 'stat_error':
+      return 'could not be statted and was not scanned';
+    case 'file_count_budget':
+      return 'was beyond the MyBatis XML file-count budget and was not scanned';
+    default:
+      return 'was not scanned';
+  }
 }
 
 /**
  * Read and scan each discovered XML file for MyBatis Mapper `${...}` sinks. A per-file failure (read
  * error or parse error) is recorded and skipped; it never fails the whole pass and never hides other
  * files' candidates. The pass honours the scan time budget and stops early with a `truncated` marker.
+ *
+ * `skippedFiles` are the eligible Mapper XML files the *filesystem walk* never delivered (size
+ * limit, read/stat failure, or the per-extension budget). They are reported separately from DOM
+ * parse failures so the caller can distinguish a syntax problem from an un-scanned file, and any
+ * non-empty set means XML coverage is incomplete.
  */
 async function runMyBatisXmlPass(
   xmlFiles: readonly { relPath: string; absPath: string }[],
   deadline: number,
+  skippedFiles: readonly SkippedScanFile[],
+  skippedTruncated: boolean,
 ): Promise<MyBatisXmlPassResult> {
   const candidates: SecurityCandidate[] = [];
   const warnings: string[] = [];
   let mapperFiles = 0;
   let parseErrors = 0;
   let malformed = 0;
+  let positionFailures = 0;
+  let readFailures = 0;
   let scanned = 0;
   let truncated = false;
+
+  const skipped = skippedFiles.filter((file) => file.extension === '.xml');
+  if (skippedTruncated) {
+    warnings.push('the list of skipped Mapper XML files was truncated; more XML files may be unscanned');
+  }
+  for (const file of skipped) {
+    warnings.push(`MyBatis Mapper scan: XML file ${file.relPath} ${xmlSkipReasonText(file.reason)}`);
+  }
+  if (skipped.some((file) => file.reason === 'file_count_budget')) {
+    warnings.push('the MyBatis XML file-count budget was reached; some Mapper XML files were not scanned');
+  }
 
   for (const file of xmlFiles) {
     if (Date.now() > deadline) {
@@ -577,14 +632,17 @@ async function runMyBatisXmlPass(
     try {
       content = await fs.readFile(file.absPath, 'utf8');
     } catch (error) {
-      parseErrors += 1;
-      warnings.push(`failed to read XML ${file.relPath}: ${error instanceof Error ? error.message : String(error)}`);
+      readFailures += 1;
+      warnings.push(
+        `could not read MyBatis XML ${file.relPath} (${error instanceof Error ? error.message : String(error)}); it was not scanned`,
+      );
       continue;
     }
     const result = scanMyBatisMapperXml(file.relPath, content);
     mapperFiles += result.stats.mapper_files_detected;
     parseErrors += result.stats.xml_parse_errors;
     malformed += result.stats.malformed_placeholders;
+    positionFailures += result.stats.xml_position_failures;
     for (const candidate of result.candidates) candidates.push(candidate);
     for (const warning of result.warnings) warnings.push(warning);
   }
@@ -595,8 +653,17 @@ async function runMyBatisXmlPass(
     xml_parse_errors: parseErrors,
     xml_candidates: candidates.length,
     malformed_placeholders: malformed,
+    xml_position_failures: positionFailures,
   };
-  return { candidates, stats, warnings, truncated };
+  return {
+    candidates,
+    stats,
+    warnings,
+    truncated,
+    skipped,
+    skippedTruncated,
+    readFailures,
+  };
 }
 
 // --- Index build ---------------------------------------------------------------------------
@@ -632,7 +699,7 @@ async function computeIndex(
 
   // MyBatis XML scanning shares the snapshot's overall scan budget with the Java AST pass.
   const xmlDeadline = computeStartedAt + (config.timeoutMs > 0 ? config.timeoutMs : Number.POSITIVE_INFINITY);
-  const xmlPass = await runMyBatisXmlPass(xmlFiles, xmlDeadline);
+  const xmlPass = await runMyBatisXmlPass(xmlFiles, xmlDeadline, scan.skippedFiles, scan.skippedFilesTruncated);
   warnings.push(...xmlPass.warnings);
 
   const symbolPass = await runSymbolPass(sourceDir, built.entries, absByRel, config, {
@@ -658,15 +725,22 @@ async function computeIndex(
   const indexPath = path.join(cacheDir, 'index.json');
   const manifestPath = path.join(cacheDir, 'manifest.json');
 
+  // Any eligible Mapper XML the walk never delivered, or whose positions could not be mapped to raw
+  // source, leaves an XML coverage gap that must never be reported as a complete scan.
+  const xmlSkipped = (scan.skippedByExtension['.xml'] ?? 0) + xmlPass.readFailures;
+  const xmlCoverageGap = xmlSkipped > 0 || xmlPass.stats.xml_position_failures > 0;
+
   const stats: IndexStats = {
     filesScanned: files.length,
     filesSkipped: scan.skipped,
     parseErrors: built.parseErrors,
-    timeout: scan.truncated || built.truncated || xmlPass.truncated,
+    timeout: scan.truncated || built.truncated || xmlPass.truncated || xmlCoverageGap,
     symbol: symbolMeta,
     mybatis_xml_files_scanned: xmlPass.stats.xml_files_scanned,
     mybatis_mapper_files: xmlPass.stats.mapper_files_detected,
     mybatis_xml_parse_errors: xmlPass.stats.xml_parse_errors,
+    mybatis_xml_files_skipped: xmlSkipped,
+    mybatis_xml_position_failures: xmlPass.stats.xml_position_failures,
     mybatis_xml_candidates: xmlPass.stats.xml_candidates,
   };
 
